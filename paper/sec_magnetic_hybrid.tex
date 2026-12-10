@@ -1,0 +1,55 @@
+% 组员 3 论文片段。理论小节用于 §2.3，实验小节用于 §4.2。
+% 合稿时将两个小节分别置入理论分析与结果分析章。
+
+\subsection{磁偶极子与旋转椭球混合等效源模型}
+\label{sec:magnetic-hybrid}
+
+设第 $j$ 个点偶极子的磁矩为 $\mathbf m_j$，由源点指向场点的矢量为
+$\mathbf r_j$。点偶极子在均匀介质中的磁感应强度写为
+\[
+  \mathbf B_j =
+  \frac{\mu_0}{4\pi \lVert\mathbf r_j\rVert^3}
+  \left(3\hat{\mathbf r}_j\hat{\mathbf r}_j^{\mathsf T}-\mathbf I\right)\mathbf m_j .
+\]
+混合模型再引入一个均匀磁化旋转椭球，用其总磁矩 $\mathbf m_e$ 表示整体磁化贡献。
+椭球长半轴沿 $X$ 方向，半轴为 $(a,b,b)$，满足 $a\geq b$。
+记相对椭球中心的坐标为 $(r_1,r_2,r_3)$，$a_i$ 为第 $i$ 个半轴。
+椭球外部的共焦参数 $\lambda_e$ 是
+$\sum_{i=1}^3 r_i^2/(a_i^2+\lambda_e)=1$ 的正根。
+以总磁矩为系数，外部磁标势为
+\[
+  \phi_e(\mathbf r)=\frac{3}{8\pi}
+  \sum_{i=1}^3 m_{e,i} r_i
+  \int_{\lambda_e}^{\infty}
+  \frac{\mathrm d s}{(a_i^2+s)\sqrt{(a^2+s)(b^2+s)^2}} .
+\]
+由 $\mathbf B_e=-\mu_0\nabla\phi_e$ 构造椭球核矩阵。
+椭球退化为球时，其外部场等于相同总磁矩的点偶极子场。
+
+在 $N$ 个测点上将观测值按分量堆叠成 $\mathbf b$，
+将点偶极子与椭球的磁矩堆叠为 $\mathbf m$，得到
+$\mathbf b=\mathbf F_m\mathbf m+\boldsymbol\varepsilon$。
+对核矩阵做奇异值分解
+$\mathbf F_m=\mathbf U\boldsymbol\Sigma\mathbf V^{\mathsf T}$。
+普通最小二乘沿第 $i$ 个右奇异向量的系数包含
+$\mathbf u_i^{\mathsf T}\mathbf b/\sigma_i$，小奇异值会放大对应方向的测量噪声。
+随着源布局加密，邻近源在建模面上的场贡献可能更相似，增加了区分这些磁矩的难度。
+
+Tikhonov 正则化加入 $\lambda^2\lVert\mathbf m\rVert^2$ 惩罚，
+将奇异值的反演增益从 $1/\sigma_i$ 变为 $\sigma_i/(\sigma_i^2+\lambda^2)$。
+程序用 L 曲线选取 $\lambda$，并在曲线退化时使用广义交叉验证。
+多目标粒子群则以建模面相对误差和 $\log_{10}\kappa(\mathbf F_m)$ 为两个目标，
+搜索点偶极子的数量与轴向位置。对每个候选布局用普通最小二乘求磁矩，
+再从非支配解中选择误差在预设容差内且条件数最低的布局。
+
+\subsection{磁性混合源的病态特征与正则化对比}
+\label{sec:magnetic-hybrid-results}
+
+将偶极子数量从 3 扫描到 25，记录归一化奇异值谱、条件数、磁矩范数和相对误差。
+训练仅使用主建模面，另取一个平面作独立验证。带噪实验对建模面的三个分量
+加入幅度在 $\pm1\,\mathrm{nT}$ 以内均匀分布的噪声，验证误差始终相对于各平面的无噪参考场计算。
+保持同一工况的噪声样本和测点集合一致，以比较源数变化对误差的影响。
+普通最小二乘的加密扫描和三种求解器的对比均输出结果表，分别用于病态分析和模型间比较。
+
+合成数据用于检查模型、误差计算与制图流程。正式工况的定量结果须在使用有限元交接数据
+运行后填写，并结合奇异值谱、带噪外推误差和 Pareto 前沿讨论。
