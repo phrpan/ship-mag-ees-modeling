@@ -18,6 +18,8 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 MU0 = 4.0 * math.pi * 1.0e-7
 OUTPUT_COLUMNS = ("x_m", "y_m", "z_m", "Bx_T", "By_T", "Bz_T")
+STANDARD_AXIS = tuple(-40.0 + 2.0 * index for index in range(41))
+COORDINATE_TOLERANCE_M = 1.0e-6
 
 
 def normalize_header(header: str) -> str:
@@ -69,6 +71,32 @@ def read_rows(source: Path) -> Tuple[List[str], List[Dict[str, str]]]:
     return headers, rows
 
 
+def validate_standard_grid(coordinates: Sequence[Tuple[float, float, float]]) -> None:
+    if len(coordinates) != 1681:
+        raise ValueError(
+            "Expected 1681 points for the standard 41x41 plane; got %d."
+            % len(coordinates)
+        )
+
+    observed_points = set()
+    z_values = []
+    for x_value, y_value, z_value in coordinates:
+        x_nearest = min(STANDARD_AXIS, key=lambda value: abs(value - x_value))
+        y_nearest = min(STANDARD_AXIS, key=lambda value: abs(value - y_value))
+        if (
+            abs(x_value - x_nearest) > COORDINATE_TOLERANCE_M
+            or abs(y_value - y_nearest) > COORDINATE_TOLERANCE_M
+        ):
+            raise ValueError("Input coordinates do not match the standard 2 m grid.")
+        observed_points.add((x_nearest, y_nearest))
+        z_values.append(z_value)
+
+    if len(observed_points) != 1681:
+        raise ValueError("Input grid contains duplicate or missing x/y points.")
+    if max(z_values) - min(z_values) > COORDINATE_TOLERANCE_M:
+        raise ValueError("Input rows do not lie on a single z plane.")
+
+
 def convert(source: Path, destination: Path, field_unit: str) -> int:
     headers, rows = read_rows(source)
     columns = {
@@ -81,6 +109,7 @@ def convert(source: Path, destination: Path, field_unit: str) -> int:
     }
     scale = MU0 if field_unit == "A/m" else 1.0
     converted_rows = []
+    coordinates = []
     for line_number, row in enumerate(rows, start=2):
         converted: Dict[str, float] = {}
         for output_name, input_name in columns.items():
@@ -100,12 +129,16 @@ def convert(source: Path, destination: Path, field_unit: str) -> int:
             if output_name.endswith("_T"):
                 value *= scale
             converted[output_name] = value
+        coordinates.append(
+            (converted["x_m"], converted["y_m"], converted["z_m"])
+        )
         output_row = {
             name: format(converted[name], ".17g")
             for name in ("x_m", "y_m", "z_m", "Bx_T", "By_T", "Bz_T")
         }
         converted_rows.append(output_row)
 
+    validate_standard_grid(coordinates)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with destination.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=OUTPUT_COLUMNS, lineterminator="\n")

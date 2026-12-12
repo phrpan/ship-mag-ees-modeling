@@ -1,4 +1,4 @@
-function model = build_submarine_reduced_field(caseId)
+function [model, solveMetrics] = build_submarine_reduced_field(caseId, meshSize, exportPlanes)
 %BUILD_SUBMARINE_REDUCED_FIELD 创建简化潜艇约化场模型。
 % 本模型为自建几何近似，不等同于 COMSOL 官方 BeTSSi 潜艇几何。
 
@@ -8,7 +8,15 @@ import com.comsol.model.util.*
 if nargin < 1
     caseId = 1;
 end
+if nargin < 2
+    meshSize = 4;
+end
+if nargin < 3
+    exportPlanes = true;
+end
 validateattributes(caseId, {'numeric'}, {'scalar', 'integer', '>=', 1, '<=', 3});
+validateattributes(meshSize, {'numeric'}, {'scalar', 'integer', '>=', 1, '<=', 9});
+validateattributes(exportPlanes, {'logical'}, {'scalar'});
 
 scriptDir = fileparts(mfilename('fullpath'));
 repoRoot = fileparts(fileparts(scriptDir));
@@ -17,7 +25,7 @@ if ~exist(outputDir, 'dir')
     mkdir(outputDir);
 end
 
-modelTag = sprintf('SubmarineReducedFieldCase%d', caseId);
+modelTag = sprintf('SubmarineReducedFieldCase%dMesh%d', caseId, meshSize);
 model = ModelUtil.create(modelTag);
 model.label(sprintf('Simplified submarine reduced-field case %d', caseId));
 model.modelPath(pwd);
@@ -110,16 +118,33 @@ model.component('comp1').variable('var1').set('Bz_disturbance', 'mu0_const*mfnc.
 
 % === 4. 网格与研究计算 ===
 model.component('comp1').mesh.create('mesh1');
-model.component('comp1').mesh('mesh1').autoMeshSize(4);
+model.component('comp1').mesh('mesh1').autoMeshSize(meshSize);
 model.component('comp1').mesh('mesh1').run();
 
 model.study.create('std1');
 model.study('std1').create('stat', 'Stationary');
-model.study('std1').run(); % 自动执行求解
-export_proxy_planes(model, caseId, outputDir);
+solveTimer = tic;
+model.study('std1').run();
+solveMetrics.solveTimeSec = toc(solveTimer);
+solutionInfo = mphsolinfo(model);
+if ~isfield(solutionInfo, 'size') || isempty(solutionInfo.size)
+    error('COMSOL did not return the solution vector size.');
+end
+solveMetrics.dofCount = prod(double(solutionInfo.size));
+[bx, by, bz] = mphinterp(model, ...
+    {'mu0_const*mfnc.redHx', 'mu0_const*mfnc.redHy', ...
+    'mu0_const*mfnc.redHz'}, 'coord', [0; 0; -15]);
+solveMetrics.featurePointB_T = [bx(1); by(1); bz(1)];
+if any(~isfinite(solveMetrics.featurePointB_T))
+    error('COMSOL returned a non-finite reduced field at (0,0,-15 m).');
+end
+if exportPlanes
+    export_proxy_planes(model, caseId, outputDir);
+end
 
-fprintf('\nCase %d solved with %d hull boundary entities.\n', ...
-    caseId, numel(hullBoundaries));
+fprintf('\nCase %d, mesh size %d: %d DOFs, solved in %.3f s.\n', ...
+    caseId, meshSize, solveMetrics.dofCount, solveMetrics.solveTimeSec);
+fprintf('Hull boundary entities: %d.\n', numel(hullBoundaries));
 fprintf('This is a simplified proxy geometry, not the official submarine model.\n');
 end
 
