@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert one COMSOL reduced-field table to the project's seven-column CSV.
+"""Convert one COMSOL reduced-field table to the project's six-column CSV.
 
 The input must contain x/y/z and the three reduced-field components. Pass
 --field-unit T when exporting mu0_const*mfnc.redH*; pass A/m when exporting
@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 MU0 = 4.0 * math.pi * 1.0e-7
-OUTPUT_COLUMNS = ("x_m", "y_m", "z_m", "Bx_T", "By_T", "Bz_T", "mu0_const")
+OUTPUT_COLUMNS = ("x_m", "y_m", "z_m", "Bx_T", "By_T", "Bz_T")
 
 
 def normalize_header(header: str) -> str:
@@ -104,7 +104,6 @@ def convert(source: Path, destination: Path, field_unit: str) -> int:
             name: format(converted[name], ".17g")
             for name in ("x_m", "y_m", "z_m", "Bx_T", "By_T", "Bz_T")
         }
-        output_row["mu0_const"] = format(MU0, ".17g")
         converted_rows.append(output_row)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
