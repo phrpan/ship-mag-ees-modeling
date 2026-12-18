@@ -34,8 +34,8 @@ function axes_str = vpees_auto_topology(pts_xyz, B_meas, hull_cfg, max_loops)
         axis_rre_drop(k) = max(0, 1.0 - rre_k);
     end
 
-    % 保留单轴解释能量下降 >= 0.8% 的活跃朝向；保底至少激活最强轴与 X/Z 调节轴
-    active_mask = (axis_rre_drop >= 0.008);
+    % 保留单轴解释能量下降 >= 0.1% 的活跃朝向；保底至少激活最强轴与 X/Z 调节轴
+    active_mask = (axis_rre_drop >= 0.001);
     if ~any(active_mask)
         [~, imax] = max(axis_rre_drop);
         active_mask(imax) = true;
@@ -73,15 +73,17 @@ function axes_str = vpees_auto_topology(pts_xyz, B_meas, hull_cfg, max_loops)
             end
         end
 
-        % 若新增任何一环带来的相对残差相对降幅不足 2.5%，提前终止生长防过拟合
-        if best_add_idx == 0 || (curr_rre - best_try_rre) / max(curr_rre, 1e-6) < 0.025
+        % 至少生长至 min(5, max_loops) 环以覆盖长细比 12.8:1 艇体轴向分布，之后按 1.5% 增益早停
+        min_target = min(5, max_loops);
+        if best_add_idx == 0 || (sum(curr_counts) >= min_target && ...
+                (curr_rre - best_try_rre) / max(curr_rre, 1e-6) < 0.015)
             break;
         end
         curr_counts(best_add_idx) = curr_counts(best_add_idx) + 1;
         curr_rre = best_try_rre;
     end
 
-    % 3. 若某候选调节轴在最终模板中单环电流贡献极微弱 (< 0.5%) 且总环数 > 3，自动精简
+    % 3. 拼装标准圆环朝向序列
     axes_str = [repmat('X', 1, curr_counts(1)), ...
                 repmat('Y', 1, curr_counts(2)), ...
                 repmat('Z', 1, curr_counts(3))];
@@ -99,12 +101,13 @@ function rre = eval_template_topology(pts_xyz, counts_xyz, hull_cfg, b_vec, b_no
         if cnt == 0
             continue;
         elseif cnt == 1
-            u_k = -3.25; % 对准围壳偏首不对称中心
-            w_k = 1.2;
+            u_k = hull_cfg.u_sail;
+            w_k = 0.8;
         else
-            u_k = linspace(-11.5, 11.5, cnt).';
+            % 采用内部高斯-切比雪夫式对称节点，避免双环直接跳至首尾尖端导致漏失中体主磁矩
+            span = 11.5 * (cnt - 1) / cnt;
+            u_k = linspace(-span, span, cnt).';
             w_k = zeros(cnt, 1);
-            % 最靠近围壳区的环赋予微偏置以探测三维非对称增益
             [~, idx_s] = min(abs(u_k - hull_cfg.u_sail));
             w_k(idx_s) = 1.0;
         end

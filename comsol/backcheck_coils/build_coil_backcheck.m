@@ -5,7 +5,7 @@ arguments
     caseId (1,1) string {mustBeMember(caseId,["case1","case2","case3"])}
     method (1,1) string
     cfg.RepoRoot (1,1) string = string(fileparts(fileparts(fileparts(mfilename('fullpath')))))
-    cfg.Radius_m (1,1) double {mustBeFinite,mustBePositive} = 120
+    cfg.Radius_m (1,1) double {mustBeFinite,mustBePositive} = 300
     cfg.MeshSize (1,1) double {mustBeInteger,mustBeInRange(cfg.MeshSize,1,9)} = 4
     cfg.EdgeSigns (1,:) double {mustBeMember(cfg.EdgeSigns,[-1,1])} = double.empty(1,0)
     cfg.Solve (1,1) logical = true
