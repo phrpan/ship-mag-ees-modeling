@@ -11,6 +11,7 @@ end
 
 scriptDir = fileparts(mfilename('fullpath'));
 addpath(fullfile(comsolRoot, 'mli'));
+addpath(scriptDir);
 backgroundB_T = -5e-5;
 mu0 = 4 * pi * 1e-7;
 outerRadius_m = 2;
@@ -38,7 +39,7 @@ for directionIndex = 1:numel(directions)
 end
 
 [port, ~] = mphstartcomsolmphserver('comsolpath', comsolRoot, ...
-    'np', 4, 'silent', 'on');
+    'np', 4, 'silent', 'on', 'timeout', 120, 'hide', 'on');
 mphstart(port);
 import com.comsol.model.util.*
 serverCleanup = onCleanup(@disconnect_comsol_server); %#ok<NASGU>
@@ -54,17 +55,12 @@ model.component.create('comp1', true);
 model.component('comp1').geom.create('geom1', 3);
 model.component('comp1').geom('geom1').lengthUnit('m');
 geom = model.component('comp1').geom('geom1');
-geom.create('airbox', 'Block');
-geom.feature('airbox').set('size', {'120[m]', '100[m]', '100[m]'});
-geom.feature('airbox').set('pos', {'-60[m]', '-50[m]', '-50[m]'});
 geom.create('sphere', 'Sphere');
 geom.feature('sphere').set('r', 'R_outer');
 geom.feature('sphere').set('pos', {'0[m]', '0[m]', '0[m]'});
-geom.create('airdomain', 'Difference');
-geom.feature('airdomain').selection('input').set({'airbox'});
-geom.feature('airdomain').selection('input2').set({'sphere'});
-geom.feature('airdomain').set('keepsubtract', 'on');
-geom.run();
+airSelections = add_proxy_air_domain(model, 'geom1', 'sphere', ...
+    [-2.1, 2.1; -2.1, 2.1; -2.1, 2.1], ...
+    [-15, 15; -15, 15; -15, 15]);
 
 model.component('comp1').physics.create( ...
     'mfnc', 'MagnetostaticsNoCurrents', 'geom1');
@@ -72,28 +68,16 @@ physics = model.component('comp1').physics('mfnc');
 physics.prop('BackgroundField').set('SolveFor', 'ReducedField');
 physics.prop('BackgroundField').set('Hb', {'0', '0', 'Hext_z'});
 physics.create('emfd1', 'ExternalMagneticFluxDensity', 2);
-physics.feature('emfd1').selection().all();
+physics.feature('emfd1').selection().set(airSelections.outerBoundaries);
 physics.create('zmsp1', 'ZeroMagneticScalarPotential', 0);
-referencePoint = mphselectcoords( ...
-    model, 'geom1', [60, 50, 50], 'point', 'radius', 0.1);
-if isempty(referencePoint)
-    error('Could not select the spherical reference-model air-box corner.');
-end
-physics.feature('zmsp1').selection().set(referencePoint(1));
-shellBoundary = mphselectbox(model, 'geom1', ...
-    [-2.1, 2.1; -2.1, 2.1; -2.1, 2.1], 'boundary');
-if isempty(shellBoundary)
-    error('Could not select the spherical shell boundary.');
-end
+physics.feature('zmsp1').selection().set(airSelections.referencePoint(1));
 physics.create('shield1', 'MagneticShielding', 2);
 physics.feature('shield1').set('ds', 'd_shell');
 physics.feature('shield1').set('mur_mat', 'userdef');
 physics.feature('shield1').set('mur', 'mur_shell');
-physics.feature('shield1').selection().set(shellBoundary);
+physics.feature('shield1').selection().set(airSelections.bodyBoundaries);
 
-model.component('comp1').mesh.create('mesh1');
-model.component('comp1').mesh('mesh1').autoMeshSize(1);
-model.component('comp1').mesh('mesh1').run();
+configure_proxy_mesh(model, 0, airSelections);
 model.study.create('std1');
 model.study('std1').create('stat', 'Stationary');
 model.study('std1').run();
@@ -106,9 +90,6 @@ analyticField = exact_shell_field(coordinates, backgroundB_T / mu0, ...
     mu0, innerRadius_m, outerRadius_m, shellMur);
 relativeError = vecnorm(comsolField - analyticField, 2, 2) ./ ...
     vecnorm(analyticField, 2, 2);
-if any(~isfinite(relativeError)) || max(relativeError) >= 0.05
-    error('Spherical-shell analytical relative error exceeded 5%%.');
-end
 results = table(directionName, sampleRadius, comsolField(:, 1), ...
     comsolField(:, 2), comsolField(:, 3), analyticField(:, 1), ...
     analyticField(:, 2), analyticField(:, 3), relativeError, ...
@@ -119,6 +100,9 @@ writetable(results, fullfile(scriptDir, 'spherical_shell_analytic_check.csv'));
 fprintf('Sphere shell analytical check maximum relative error: %.4f%%\n', ...
     100 * max(relativeError));
 disp(results);
+if any(~isfinite(relativeError)) || max(relativeError) >= 0.05
+    error('Spherical-shell analytical relative error exceeded 5%%.');
+end
 ModelUtil.remove('SphericalShellReference');
 end
 

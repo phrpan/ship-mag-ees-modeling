@@ -1,5 +1,5 @@
 function [model, solveMetrics] = build_submarine_reduced_field( ...
-    caseId, meshSize, exportPlanes, exportDir, filePrefix)
+    caseId, meshProfile, exportPlanes, exportDir, filePrefix, lightModelPath)
 %BUILD_SUBMARINE_REDUCED_FIELD 创建简化潜艇约化场模型。
 % 本模型为自建几何近似，不等同于 COMSOL 官方 BeTSSi 潜艇几何。
 
@@ -10,7 +10,7 @@ if nargin < 1
     caseId = 1;
 end
 if nargin < 2
-    meshSize = 4;
+    meshProfile = 1;
 end
 if nargin < 3
     exportPlanes = true;
@@ -21,8 +21,12 @@ end
 if nargin < 5 || isempty(filePrefix)
     filePrefix = 'proxy_sub';
 end
+if nargin < 6
+    lightModelPath = '';
+end
 validateattributes(caseId, {'numeric'}, {'scalar', 'integer', '>=', 1, '<=', 3});
-validateattributes(meshSize, {'numeric'}, {'scalar', 'integer', '>=', 1, '<=', 9});
+validateattributes(meshProfile, {'numeric'}, ...
+    {'scalar', 'integer', '>=', 1, '<=', 6});
 validateattributes(exportPlanes, {'logical'}, {'scalar'});
 if ~(ischar(filePrefix) || (isstring(filePrefix) && isscalar(filePrefix)))
     error('filePrefix must be a character vector or scalar string.');
@@ -30,9 +34,9 @@ end
 filePrefix = char(filePrefix);
 
 scriptDir = fileparts(mfilename('fullpath'));
-repoRoot = fileparts(fileparts(scriptDir));
+addpath(scriptDir);
 if isempty(exportDir)
-    outputDir = fullfile(repoRoot, 'comsol', 'forward_submarine', 'proxy_exports');
+    outputDir = fullfile(scriptDir, 'proxy_exports');
 else
     outputDir = char(exportDir);
 end
@@ -40,7 +44,7 @@ if ~exist(outputDir, 'dir')
     mkdir(outputDir);
 end
 
-modelTag = sprintf('SubmarineReducedFieldCase%dMesh%d', caseId, meshSize);
+modelTag = sprintf('SubmarineReducedFieldCase%d', caseId);
 model = ModelUtil.create(modelTag);
 model.label(sprintf('Simplified submarine reduced-field case %d', caseId));
 model.modelPath(pwd);
@@ -68,11 +72,6 @@ model.component.create('comp1', true);
 model.component('comp1').geom.create('geom1', 3);
 model.component('comp1').geom('geom1').lengthUnit('m');
 
-% 空气域
-model.component('comp1').geom('geom1').create('airbox', 'Block');
-model.component('comp1').geom('geom1').feature('airbox').set('size', {'120[m]', '100[m]', '100[m]'});
-model.component('comp1').geom('geom1').feature('airbox').set('pos', {'-60[m]', '-50[m]', '-50[m]'});
-
 % 简化主壳：32 m 长、2.5 m 半径的椭球；围壳是与主壳相交的简化块体。
 model.component('comp1').geom('geom1').create('hull', 'Ellipsoid');
 model.component('comp1').geom('geom1').feature('hull').set('semiaxes', {'L_hull/2', 'R_hull', 'R_hull'});
@@ -88,11 +87,8 @@ model.component('comp1').geom('geom1').create('hullUnion', 'Union');
 model.component('comp1').geom('geom1').feature('hullUnion').selection('input').set({'hull', 'sail'});
 model.component('comp1').geom('geom1').feature('hullUnion').set('intbnd', 'off');
 
-model.component('comp1').geom('geom1').create('airdomain', 'Difference');
-model.component('comp1').geom('geom1').feature('airdomain').selection('input').set({'airbox'});
-model.component('comp1').geom('geom1').feature('airdomain').selection('input2').set({'hullUnion'});
-model.component('comp1').geom('geom1').feature('airdomain').set('keepsubtract', 'on');
-model.component('comp1').geom('geom1').run();
+airSelections = add_proxy_air_domain(model, 'geom1', 'hullUnion', ...
+    [-16.1, 16.1; -2.6, 2.6; -2.6, 4.3]);
 
 % === 3. 物理场与边界条件 ===
 model.component('comp1').physics.create('mfnc', 'MagnetostaticsNoCurrents', 'geom1');
@@ -103,27 +99,21 @@ model.component('comp1').physics('mfnc').prop('BackgroundField').set('Hb', {'Hex
 
 % 外空气盒边界施加背景场匹配条件。
 model.component('comp1').physics('mfnc').create('emfd1', 'ExternalMagneticFluxDensity', 2);
-model.component('comp1').physics('mfnc').feature('emfd1').selection().all();
+model.component('comp1').physics('mfnc').feature('emfd1').selection().set( ...
+    airSelections.outerBoundaries);
 
 % 添加零磁标势参考点（解决多物理场编译报错的关键）
 model.component('comp1').physics('mfnc').create('zmsp1', 'ZeroMagneticScalarPotential', 0);
-referencePoint = mphselectcoords(model, 'geom1', [60, 50, 50], 'point', 'radius', 0.1);
-if isempty(referencePoint)
-    error('Could not locate the air-box corner for the scalar-potential reference.');
-end
-model.component('comp1').physics('mfnc').feature('zmsp1').selection().set(referencePoint(1));
+model.component('comp1').physics('mfnc').feature('zmsp1').selection().set( ...
+    airSelections.referencePoint(1));
 
 % 只选择艇体外表面；不将磁屏蔽错误施加到空气盒边界。
-hullBoundaries = mphselectbox(model, 'geom1', ...
-    [-16.1, 16.1; -2.6, 2.6; -2.6, 4.3], 'boundary');
-if isempty(hullBoundaries)
-    error('Could not locate submarine hull boundaries for magnetic shielding.');
-end
 model.component('comp1').physics('mfnc').create('shield1', 'MagneticShielding', 2);
 model.component('comp1').physics('mfnc').feature('shield1').set('ds', 'd_shell');
 model.component('comp1').physics('mfnc').feature('shield1').set('mur_mat', 'userdef');
 model.component('comp1').physics('mfnc').feature('shield1').set('mur', 'mur_shell');
-model.component('comp1').physics('mfnc').feature('shield1').selection().set(hullBoundaries);
+model.component('comp1').physics('mfnc').feature('shield1').selection().set( ...
+    airSelections.bodyBoundaries);
 
 % 变量定义（扰动场）
 model.component('comp1').variable.create('var1');
@@ -131,16 +121,29 @@ model.component('comp1').variable('var1').set('Bx_disturbance', 'mu0_const*mfnc.
 model.component('comp1').variable('var1').set('By_disturbance', 'mu0_const*mfnc.redHy');
 model.component('comp1').variable('var1').set('Bz_disturbance', 'mu0_const*mfnc.redHz');
 
-% === 4. 网格与研究计算 ===
-model.component('comp1').mesh.create('mesh1');
-model.component('comp1').mesh('mesh1').autoMeshSize(meshSize);
-model.component('comp1').mesh('mesh1').run();
-
+% The saved model intentionally contains geometry and physics but no mesh or solution.
 model.study.create('std1');
 model.study('std1').create('stat', 'Stationary');
+if ~isempty(lightModelPath)
+    lightModelPath = char(lightModelPath);
+    lightModelDir = fileparts(lightModelPath);
+    if ~isempty(lightModelDir) && ~exist(lightModelDir, 'dir')
+        mkdir(lightModelDir);
+    end
+    mphsave(model, lightModelPath);
+end
+
+% === 4. 网格与研究计算 ===
+meshMetrics = configure_proxy_mesh(model, meshProfile, airSelections);
 solveTimer = tic;
 model.study('std1').run();
 solveMetrics.solveTimeSec = toc(solveTimer);
+solveMetrics.meshProfile = meshProfile;
+solveMetrics.airBoxLength_m = airSelections.airBoxLength_m;
+solveMetrics.coreMaxSize_m = meshMetrics.coreMaxSize_m;
+solveMetrics.bodyBoundaryMaxSize_m = meshMetrics.bodyBoundaryMaxSize_m;
+solveMetrics.middleMaxSize_m = meshMetrics.middleMaxSize_m;
+solveMetrics.farMaxSize_m = meshMetrics.farMaxSize_m;
 solutionInfo = mphsolinfo(model);
 if ~isfield(solutionInfo, 'size') || isempty(solutionInfo.size)
     error('COMSOL did not return the solution vector size.');
@@ -161,9 +164,10 @@ if exportPlanes
     end
 end
 
-fprintf('\nCase %d, mesh size %d: %d DOFs, solved in %.3f s.\n', ...
-    caseId, meshSize, solveMetrics.dofCount, solveMetrics.solveTimeSec);
-fprintf('Hull boundary entities: %d.\n', numel(hullBoundaries));
+fprintf('\nCase %d, mesh profile %d: %d DOFs, solved in %.3f s.\n', ...
+    caseId, meshProfile, solveMetrics.dofCount, solveMetrics.solveTimeSec);
+fprintf('Hull boundary entities: %d; outer air-box faces: %d.\n', ...
+    numel(airSelections.bodyBoundaries), numel(airSelections.outerBoundaries));
 fprintf('Local scaled divergence RMS: %.4g.\n', ...
     solveMetrics.divergenceRelativeRms);
 fprintf('This is a simplified proxy geometry, not the official submarine model.\n');
@@ -173,7 +177,7 @@ function scaledRms = estimate_divergence(model)
 mu0ReducedField = {'mu0_const*mfnc.redHx', ...
     'mu0_const*mfnc.redHy', 'mu0_const*mfnc.redHz'};
 samplePoints = [0, 0, -15; 10, 0, -15; 0, 10, -15; 0, 0, -30].';
-stepSize = 0.1;
+stepSize = 1.0;
 scaledDivergence = zeros(1, size(samplePoints, 2));
 for pointIndex = 1:size(samplePoints, 2)
     point = samplePoints(:, pointIndex);

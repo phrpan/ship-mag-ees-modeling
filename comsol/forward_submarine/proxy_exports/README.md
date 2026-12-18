@@ -41,6 +41,8 @@ B_meas = [tbl.Bx_T, tbl.By_T, tbl.Bz_T];    % N×3，T
 
 代理几何是长轴半轴 16 m、横向半径 2.5 m 的椭球壳，并以简化块体近似围壳；它不是官方艇体几何。本目录的旧导出仅供开发和测试，不要复制到 `data/` 覆盖当前最细网格结果，更不可冒充官方真值或论文验收结果。当前组内交接用的模拟代理数据和精度检查说明见 [`data/README.md`](../../../data/README.md)。
 
-生成入口为 [`build_submarine_reduced_field.m`](../../../src/exp1_baseline_ees/build_submarine_reduced_field.m)，需在配置好 COMSOL LiveLink 的 MATLAB 环境中运行。
+生成入口为 [`build_submarine_reduced_field.m`](../build_submarine_reduced_field.m)，需在配置好 COMSOL LiveLink 的 MATLAB 环境中运行。
 
-对应的轻量 COMSOL 代理模型为 [`submarine_forward_review_light.mph`](../submarine_forward_review_light.mph)。该文件保留几何和物理场设置，但不包含网格或求解结果；在 COMSOL 中打开后需重新生成网格并求解。它同样不是官方 BeTSSi 模型。
+本目录 CSV 是 600 m 空气盒和外边界选区修正前生成的旧版代理结果；修正后的组内交接数据在仓库根目录 `data/`，请不要用此目录覆盖新数据。
+
+对应的轻量 COMSOL 代理模型为 [`submarine_forward_review_light.mph`](../submarine_forward_review_light.mph)。该文件保留更新后的几何和物理场设置，但不包含网格或求解结果；在 COMSOL 中打开后需重新生成网格并求解。它同样不是官方 BeTSSi 模型。

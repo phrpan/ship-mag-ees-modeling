@@ -1,83 +1,63 @@
-# COMSOL forward-model geometry status
+# COMSOL 正演模型几何、边界及验证记录
 
-## Current local model: simplified proxy only
+## 模型定位与几何
 
-`src/exp1_baseline_ees/build_submarine_reduced_field.m` builds and solves a
-reduced-field magnetostatic model in COMSOL. Its hull is an ellipsoid with
-semiaxes `(16, 2.5, 2.5) m`, centered at the origin. A rectangular sail
-approximation has size `(4, 1.6, 2) m` and lower corner `(-2, -0.8, 2.2) m`.
-The hull and sail are united, and the magnetic-shielding boundary condition
-uses thickness `0.05 m` and relative permeability `700`.
+当前交付为**标准参数化三维薄壳有限元基准模型的简化代理几何实现**，不是官方 COMSOL BeTSSi 潜艇几何。模型由 [`build_submarine_reduced_field.m`](./build_submarine_reduced_field.m) 构建，COMSOL 6.4 `MagnetostaticsNoCurrents (mfnc)` 接口采用约化场求解。
 
-The surrounding air box is `120 x 100 x 100 m`, with lower corner
-`(-60, -50, -50) m`. The model uses `MagnetostaticsNoCurrents` in reduced-field
-mode, the three project background-field cases, and exports
-`mu0_const*mfnc.redH{ x,y,z }` on the five standard sampling planes.
+- 主艇壳：中心 `(0,0,0)`、半轴 `(16,2.5,2.5) m` 的椭球。
+- 围壳近似：尺寸 `(4,1.6,2) m`、底角 `(-2,-0.8,2.2) m` 的长方体。
+- 薄壳屏蔽边界：等效厚度 `0.05 m`、相对磁导率 `700`。
+- 背景场采用项目定义的三组 case；导出扰动场 `mu0_const*mfnc.redH{x,y,z}`，不叠加背景场。
 
-These dimensions describe the script's simplified proxy, **not** the official
-COMSOL BeTSSi submarine geometry. The proxy exports are stored only under
-`proxy_exports/`; they are not project truth data and must not be copied to
-`data/sub_case*.csv` or used as official model-comparison ground truth.
-`submarine_forward_review_light.mph` is a lightweight saved copy of the proxy
-model with geometry and physics retained but mesh and solution removed; it
-must be remeshed and solved before use.
+真实艇艏艉、耐压壳分段、围壳曲面及材料分布未复现；因此数据只可用于团队联调和代理模型方法评测。
 
-## Proxy mesh and field checks
+## 空气域与边界修正
 
-`run_proxy_mesh_convergence.m` ran case1 at COMSOL automatic mesh settings
-8, 6, 4, 2, and 1. The degrees of freedom were 1,704, 7,672, 48,037, 465,600,
-and 2,243,885. At the finest transition (setting 2 to 1), the three-component
-vector field changed by 2.46% at `(0,0,-15 m)` and by 1.71% in relative L2
-norm over the full `z=-15 m` plane. The runner requires both measures to be
-below 3%; this establishes numerical mesh stability for this proxy geometry
-at the sampled plane, not accuracy of the assumed geometry. Results are in
-`proxy_mesh_convergence.csv`.
+外部空气盒改为边长 `600 m`，位置 `(-300,-300,-300) m`，即各方向 `[-300,300] m`。为在 600 m 计算域内实施局部网格控制，几何序列将空气区域分成共享界面的三个空气域：
 
-The standard 15 files are generated into `data/` by
-`generate_simulated_dataset.m`, using setting 1. Their full COMSOL model
-generation metrics and local divergence estimates are in
-`data/generation_metrics.csv`. The six-column, 1681-point grid and magnitude
-checks are run by `validate_simulated_dataset.m`. At four off-body points,
-the normalized local central-difference divergence RMS values were 4.60%,
-5.82%, and 6.41% for cases 1–3, respectively.
+- 测量核心域：`[-45,45]×[-45,45]×[-35,20] m`；
+- 中间域：边长 `150 m` 的立方区域扣除测量核心域；
+- 远场域：`600 m` 外盒扣除中间域。
 
-`verify_spherical_shell_reference.m` independently checks the reduced-field
-and magnetic-shielding implementation against the exact concentric spherical
-shell solution (`R_outer=2 m`, `d=0.05 m`, `mur=700`). At six axis/equator
-points from 5 to 12 m, the maximum relative field error was 3.52%. This is a
-solver/physics verification case, **not an exact analytical solution for the
-ellipsoidal proxy hull**; its results are in
-`spherical_shell_analytic_check.csv`.
+这些分区仅用于网格控制，最终以保留内部边界的 Union 连接，物理材料均为空气。约化场外磁通密度条件只选择空气盒的六个外表面；零磁标势参考点为 `(300,300,300) m`。艇体的磁屏蔽条件只施加到艇体表面。
 
-`verify_ellipsoid_shell.m` compares the proxy exports to a thin-shell dipole
-estimate using ellipsoid demagnetizing factors. Its relative errors at
-`z=-30 m` and `z=+15 m` are about 96.1% and 97.4%. This diagnostic fails as a
-validation and is not the exact hollow-ellipsoid solution from the cited
-reference.
+此前脚本把外磁通密度条件应用于全部几何边界，可能造成它与艇体屏蔽边界重叠；新脚本已改为六个外表面。当前数据与旧 CSV 的差异同时包含外盒扩大和边界选区修正，不能将变化单独归因于外盒大小。
 
-`plot_proxy_forward_results.m` produces explicitly labeled proxy plots. The
-3-D field lines are interpolated between sampled planes; the scalar-potential
-slice is path-integrated from the plane data. Neither is an official-model
-scalar-potential export. The case1 surface tangential-field plot is sampled on
-the ellipsoidal hull approximation and does not include a resolved sail
-surface.
+逐点对比旧 `proxy_exports/` 与当前 `data/` 后，五个高度面的平均场偏移（修正场减旧场）在 case1 的 `Bz` 为 `-25.85 nT`、case2 的 `Bx` 为 `+113.28 nT`、case3 的 `Bx` 为 `+101.12 nT`。该偏移是两个版本之间的差，不代表新版本仍有同样大小的均匀误差；15 个平面的完整结果见 [`boundary_correction_comparison.csv`](./boundary_correction_comparison.csv)，由 [`compare_proxy_boundary_correction.m`](./compare_proxy_boundary_correction.m) 生成。
 
-## Handoff boundary
+## 分区局部网格
 
-- The local COMSOL Application Library search did not return
-  `magnetic_signature_submarine`; the expected geometry-sequence asset was not
-  found in the checked COMSOL and user-document locations.
-- The official COMSOL web endpoint could not be reached from this machine;
-  third-party copies were not used because their provenance and redistribution
-  rights are unclear.
-- Exact BeTSSi geometry measurements, official-geometry mesh convergence, and
-  hollow-ellipsoid analytical verification are still outstanding.
-- `data/sub_case*_z*.csv` now contains 15 reproducible **simulated proxy**
-  files for team development. They are not official BeTSSi truth data.
-- `submarine_forward_review_light.mph` is only the simplified proxy model;
-  its mesh and solution were removed, so it must be remeshed and solved.
-- Generated figures and the paper section are proxy-stage outputs and must be
-  replaced or clearly labeled if official geometry becomes available.
+全局使用 COMSOL 自动网格级别 8（粗网格），并在 Free Tetrahedral 网格节点下对各域/边界设置局部最大单元尺寸。网格 profile 1 是正式数据档：艇表面 `hmax=0.35 m`，测量核心域 `3 m`，中间域 `14 m`，远场域 `80 m`。
 
-Do not treat proxy mesh convergence or spherical-shell verification as proof
-that the official BeTSSi model has been reproduced.
+case1 六档网格研究结果（相邻档的相对变化以当前档场范数作分母）：
+
+| Profile | 核心域 hmax (m) | 艇表面 hmax (m) | 中间域 hmax (m) | 远场 hmax (m) | 自由度 | 求解时间 (s) | 特征点场模 (μT) | 特征点变化 (%) | `z=-15 m` 平面变化 (%) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 6 | 9.0 | 1.00 | 38 | 190 | 85,191 | 2.77 | 1.2227 | — | — |
+| 5 | 6.5 | 0.70 | 28 | 150 | 147,175 | 2.56 | 1.2739 | 4.35 | 3.67 |
+| 4 | 5.0 | 0.55 | 22 | 120 | 241,691 | 3.70 | 1.2505 | 2.42 | 3.09 |
+| 3 | 4.2 | 0.45 | 18 | 100 | 361,578 | 4.95 | 1.2303 | 2.15 | 2.42 |
+| 2 | 3.5 | 0.40 | 16 | 90 | 523,409 | 7.31 | 1.2444 | 1.83 | 1.88 |
+| 1 | 3.0 | 0.35 | 14 | 80 | 748,001 | 10.38 | 1.2678 | 1.95 | 1.42 |
+
+最后两档的特征点及整平面相对变化均低于 3%。自由度从粗档约 8.5 万增至细档约 74.8 万，显著低于旧模型全域细化的约 224 万自由度。此处收敛结论只针对代理几何与 case1 的 `z=-15 m` 采样平面，不代表艇体几何误差低于 3%。表格完整数据见 [`proxy_mesh_convergence.csv`](./proxy_mesh_convergence.csv)。
+
+## 标准数据与数值检查
+
+[`generate_simulated_dataset.m`](./generate_simulated_dataset.m) 使用 profile 1 重新计算 `data/sub_case{1,2,3}_z{-15,-10,-20,-30,+15}.csv`，每份为六列表头及 1681 个规则网格点；case1 另输出艇表面可视化样本。case1–3 自由度均约 747,396，求解约 10–12 s。分工况生成指标见 `data/generation_metrics.csv`。
+
+COMSOL 局部散度质检在四个艇外点采用 `1 m` 中心差分，并按 `2 m` 采样尺度及点处场模归一化；case1、2、3 的 RMS 分别为 `0.7536%`、`0.6669%`、`0.7217%`。这是局部求解结果检查。`validate_simulated_dataset.m` 另计算跨五个稀疏平面的粗网格有限差分，其结果为约 `18.1%–22.0%`；该值受平面间距影响，不与局部中心差分混为同一指标。
+
+## 独立球壳解析基准
+
+[`verify_spherical_shell_reference.m`](./verify_spherical_shell_reference.m) 构建外半径 `2 m`、壳厚 `0.05 m`、相对磁导率 `700` 的同心球壳，并在 `[-15,15]^3 m` 近场核心域使用独立细网格；外盒及外边界选区与主模型一致。六个轴向/赤道点（半径 `5–12 m`）对比三层球体 `l=1` 标量磁势解析解，最大相对误差为 `3.0731%`，低于 `5%` 验收阈值。明细见 [`spherical_shell_analytic_check.csv`](./spherical_shell_analytic_check.csv)。
+
+该算例核验球壳解析场与约化场/屏蔽边界实现，**不是艇体椭球壳精确解析校核**。已有椭球退磁因子薄壳偶极估算误差较大，不能作为艇体校核。艇体精确椭球壳解析验证仍待补充。
+
+## 交付与限制
+
+- [`submarine_forward_review_light.mph`](./submarine_forward_review_light.mph) 保存了更新后的几何、物理场与研究定义，不含网格/解，需在 COMSOL 中重新划分网格并求解。
+- [`plot_proxy_forward_results.m`](./plot_proxy_forward_results.m) 生成的平面场图、插值场线、路径积分标势图和表面场图均为代理结果；场线/标势来自离散平面插值或积分，并非 COMSOL 原生三维导出。
+- 本地未取得官方 BeTSSi 几何资产；官方几何测量、官方几何网格收敛以及艇体精确解析校核仍未完成。
+
+请勿将本模型、CSV 或球壳误差描述成官方 BeTSSi 真值。若未来获得官方几何，应重新测量几何、建立网格研究并重算 15 份数据。
