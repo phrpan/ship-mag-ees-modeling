@@ -18,6 +18,9 @@ These dimensions describe the script's simplified proxy, **not** the official
 COMSOL BeTSSi submarine geometry. The proxy exports are stored only under
 `proxy_exports/`; they are not project truth data and must not be copied to
 `data/sub_case*.csv` or used as official model-comparison ground truth.
+`submarine_forward_review_light.mph` is a lightweight saved copy of the proxy
+model with geometry and physics retained but mesh and solution removed; it
+must be remeshed and solved before use.
 
 ## Proxy-only diagnostics
 
@@ -49,6 +52,7 @@ surface-field or COMSOL scalar-potential export.
 - Exact BeTSSi geometry measurements, official-geometry mesh convergence, and
   hollow-ellipsoid analytical verification are still outstanding.
 - The official 15 truth CSVs, cleaned lightweight official `.mph`, publication
-  figures, and paper section have not been produced.
+  figures, and paper section have not been produced. The local lightweight
+  `.mph` is only the simplified proxy model.
 
 Do not treat this proxy note or its outputs as completion of those items.
