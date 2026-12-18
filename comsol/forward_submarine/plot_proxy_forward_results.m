@@ -1,9 +1,17 @@
-function plot_proxy_forward_results()
+function plot_proxy_forward_results(dataDir, filePrefix, figurePrefix)
 %PLOT_PROXY_FORWARD_RESULTS Plot the explicitly labeled proxy simulation.
 
 scriptDir = fileparts(mfilename('fullpath'));
 repoRoot = fileparts(fileparts(scriptDir));
-dataDir = fullfile(scriptDir, 'proxy_exports');
+if nargin < 1 || isempty(dataDir)
+    dataDir = fullfile(scriptDir, 'proxy_exports');
+end
+if nargin < 2 || isempty(filePrefix)
+    filePrefix = 'proxy_sub';
+end
+if nargin < 3 || isempty(figurePrefix)
+    figurePrefix = 'proxy';
+end
 figureDir = fullfile(repoRoot, 'results', 'figures', 'forward_fem');
 if ~isfolder(figureDir)
     mkdir(figureDir);
@@ -11,7 +19,7 @@ end
 
 sampleAxis = -40:2:40;
 [xGrid, yGrid] = meshgrid(sampleAxis, sampleAxis);
-[bxMain, byMain, bzMain] = read_proxy_plane(dataDir, -15);
+[bxMain, byMain, bzMain] = read_proxy_plane(dataDir, filePrefix, -15);
 magnitude_nT = 1e9 * sqrt(bxMain.^2 + byMain.^2 + bzMain.^2);
 
 fig = figure('Visible', 'off', 'Color', 'w');
@@ -33,9 +41,9 @@ colorbarHandle = colorbar;
 colorbarHandle.Color = 'k';
 xlabel('x (m)', 'Color', 'k');
 ylabel('y (m)', 'Color', 'k');
-title('Proxy reduced-field magnitude and direction, z = -15 m', ...
+title('Simulated proxy reduced-field magnitude and direction, z = -15 m', ...
     'Color', 'k');
-save_figure(fig, figureDir, 'proxy_field_map_z-15');
+save_figure(fig, figureDir, [figurePrefix, '_field_map_z-15']);
 
 belowWaterPlanes = [-30, -20, -15, -10];
 fieldSize = [numel(sampleAxis), numel(sampleAxis), numel(belowWaterPlanes)];
@@ -45,7 +53,7 @@ bzVolume = zeros(fieldSize);
 for planeIndex = 1:numel(belowWaterPlanes)
     [bxVolume(:, :, planeIndex), byVolume(:, :, planeIndex), ...
         bzVolume(:, :, planeIndex)] = ...
-        read_proxy_plane(dataDir, belowWaterPlanes(planeIndex));
+        read_proxy_plane(dataDir, filePrefix, belowWaterPlanes(planeIndex));
 end
 fieldMagnitude = sqrt(bxVolume.^2 + byVolume.^2 + bzVolume.^2);
 bxVolume = bxVolume ./ max(fieldMagnitude, eps);
@@ -79,10 +87,10 @@ style_axes(gca);
 xlabel('x (m)', 'Color', 'k');
 ylabel('y (m)', 'Color', 'k');
 zlabel('z (m)', 'Color', 'k');
-title('Proxy reduced-field streamlines (interpolated sample planes)', ...
+title('Simulated proxy reduced-field streamlines (interpolated sample planes)', ...
     'Color', 'k');
 view(38, 24);
-save_figure(fig, figureDir, 'proxy_reduced_field_streamlines');
+save_figure(fig, figureDir, [figurePrefix, '_reduced_field_streamlines']);
 
 mu0 = 4 * pi * 1e-7;
 potential_A = zeros(size(bxMain));
@@ -105,13 +113,44 @@ colorbarHandle = colorbar;
 colorbarHandle.Color = 'k';
 xlabel('x (m)', 'Color', 'k');
 ylabel('y (m)', 'Color', 'k');
-title('Proxy path-integrated reduced magnetic scalar potential, z = -15 m', ...
+title('Simulated proxy path-integrated reduced magnetic scalar potential, z = -15 m', ...
     'Color', 'k');
-save_figure(fig, figureDir, 'proxy_scalar_potential_z-15');
+save_figure(fig, figureDir, [figurePrefix, '_scalar_potential_z-15']);
+
+surfacePath = fullfile(dataDir, [filePrefix, '_surface_case1.csv']);
+if isfile(surfacePath)
+    surface = readtable(surfacePath);
+    if ~all(ismember({'x_m', 'y_m', 'z_m', 'Btangent_T'}, ...
+            surface.Properties.VariableNames)) || ...
+            any(~isfinite(surface{:, {'x_m', 'y_m', 'z_m', 'Btangent_T'}}), ...
+            'all')
+        error('Invalid proxy hull-surface field table: %s', surfacePath);
+    end
+    fig = figure('Visible', 'off', 'Color', 'w');
+    scatter3(surface.x_m, surface.y_m, surface.z_m, 18, ...
+        1e9 * surface.Btangent_T, 'filled');
+    axis equal;
+    grid on;
+    style_axes(gca);
+    colormap(turbo);
+    colorbarHandle = colorbar;
+    colorbarHandle.Color = 'k';
+    colorbarHandle.Label.String = '|B_{tangent}| (nT)';
+    xlabel('x (m)', 'Color', 'k');
+    ylabel('y (m)', 'Color', 'k');
+    zlabel('z (m)', 'Color', 'k');
+    title('Proxy hull surface tangential reduced-field magnitude', ...
+        'Color', 'k');
+    view(38, 24);
+    exportgraphics(fig, fullfile(figureDir, ...
+        [figurePrefix, '_hull_surface_tangent.png']), 'Resolution', 300);
+    close(fig);
+end
 end
 
-function [bx, by, bz] = read_proxy_plane(dataDir, zPlane)
-inputPath = fullfile(dataDir, sprintf('proxy_sub_case1_z%+d.csv', zPlane));
+function [bx, by, bz] = read_proxy_plane(dataDir, filePrefix, zPlane)
+inputPath = fullfile(dataDir, ...
+    sprintf('%s_case1_z%+d.csv', filePrefix, zPlane));
 if ~isfile(inputPath)
     error('Missing proxy plane: %s', inputPath);
 end

@@ -19,35 +19,55 @@ mphstart(port);
 import com.comsol.model.util.*
 serverCleanup = onCleanup(@disconnect_comsol_server); %#ok<NASGU>
 
-meshSettings = [8, 6, 4, 2];
+meshSettings = [8, 6, 4, 2, 1];
 dofCount = zeros(numel(meshSettings), 1);
 solveTimeSec = zeros(numel(meshSettings), 1);
 featureField = zeros(numel(meshSettings), 3);
-relativeChangePct = nan(numel(meshSettings), 1);
-previousField = [];
+planeRelativeChangePct = nan(numel(meshSettings), 1);
+featureRelativeChangePct = nan(numel(meshSettings), 1);
+previousPlaneField = [];
+previousFeatureField = [];
+xGrid = -40:2:40;
+[xGrid, yGrid] = meshgrid(xGrid, xGrid);
+planeCoords = [xGrid(:)'; yGrid(:)'; -15 * ones(1, numel(xGrid))];
+reducedFieldExpressions = {'mu0_const*mfnc.redHx', ...
+    'mu0_const*mfnc.redHy', 'mu0_const*mfnc.redHz'};
 
 for index = 1:numel(meshSettings)
     meshSize = meshSettings(index);
     [model, metrics] = build_submarine_reduced_field(1, meshSize, false);
     dofCount(index) = metrics.dofCount;
-    solveTimer = tic;
-    model.study('std1').run();
-    solveTimeSec(index) = toc(solveTimer);
+    solveTimeSec(index) = metrics.solveTimeSec;
     featureField(index, :) = metrics.featurePointB_T(:).';
-    if ~isempty(previousField)
-        relativeChangePct(index) = ...
-            100 * norm(metrics.featurePointB_T - previousField) / ...
+    [bx, by, bz] = mphinterp(model, reducedFieldExpressions, ...
+        'coord', planeCoords);
+    planeField = [bx(:); by(:); bz(:)];
+    if any(~isfinite(planeField))
+        error('COMSOL returned non-finite fields on the z=-15 m plane.');
+    end
+    if ~isempty(previousPlaneField)
+        planeRelativeChangePct(index) = ...
+            100 * norm(planeField - previousPlaneField) / norm(planeField);
+        featureRelativeChangePct(index) = ...
+            100 * norm(metrics.featurePointB_T(:) - previousFeatureField) / ...
             norm(metrics.featurePointB_T);
     end
-    previousField = metrics.featurePointB_T;
+    previousPlaneField = planeField;
+    previousFeatureField = metrics.featurePointB_T(:);
     ModelUtil.remove(sprintf('SubmarineReducedFieldCase1Mesh%d', meshSize));
 end
 
 results = table(meshSettings(:), dofCount, solveTimeSec, ...
     featureField(:, 1), featureField(:, 2), featureField(:, 3), ...
-    vecnorm(featureField, 2, 2), relativeChangePct, ...
+    vecnorm(featureField, 2, 2), featureRelativeChangePct, ...
+    planeRelativeChangePct, ...
     'VariableNames', {'AutoMeshSize', 'DOFs', 'SolveTime_s', ...
-    'Bx_T', 'By_T', 'Bz_T', 'Bnorm_T', 'RelativeChange_pct'});
+    'Feature_Bx_T', 'Feature_By_T', 'Feature_Bz_T', 'Feature_Bnorm_T', ...
+    'FeatureRelativeChange_pct', 'PlaneRelativeChange_pct'});
+if results.FeatureRelativeChange_pct(end) >= 3 || ...
+        results.PlaneRelativeChange_pct(end) >= 3
+    error('The finest mesh did not meet the 3%% feature/plane convergence threshold.');
+end
 outputPath = fullfile(scriptDir, 'proxy_mesh_convergence.csv');
 writetable(results, outputPath);
 fprintf('Wrote proxy mesh-convergence results to %s\n', outputPath);

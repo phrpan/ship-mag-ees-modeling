@@ -1,4 +1,5 @@
-function [model, solveMetrics] = build_submarine_reduced_field(caseId, meshSize, exportPlanes)
+function [model, solveMetrics] = build_submarine_reduced_field( ...
+    caseId, meshSize, exportPlanes, exportDir, filePrefix)
 %BUILD_SUBMARINE_REDUCED_FIELD 创建简化潜艇约化场模型。
 % 本模型为自建几何近似，不等同于 COMSOL 官方 BeTSSi 潜艇几何。
 
@@ -14,13 +15,27 @@ end
 if nargin < 3
     exportPlanes = true;
 end
+if nargin < 4 || isempty(exportDir)
+    exportDir = '';
+end
+if nargin < 5 || isempty(filePrefix)
+    filePrefix = 'proxy_sub';
+end
 validateattributes(caseId, {'numeric'}, {'scalar', 'integer', '>=', 1, '<=', 3});
 validateattributes(meshSize, {'numeric'}, {'scalar', 'integer', '>=', 1, '<=', 9});
 validateattributes(exportPlanes, {'logical'}, {'scalar'});
+if ~(ischar(filePrefix) || (isstring(filePrefix) && isscalar(filePrefix)))
+    error('filePrefix must be a character vector or scalar string.');
+end
+filePrefix = char(filePrefix);
 
 scriptDir = fileparts(mfilename('fullpath'));
 repoRoot = fileparts(fileparts(scriptDir));
-outputDir = fullfile(repoRoot, 'comsol', 'forward_submarine', 'proxy_exports');
+if isempty(exportDir)
+    outputDir = fullfile(repoRoot, 'comsol', 'forward_submarine', 'proxy_exports');
+else
+    outputDir = char(exportDir);
+end
 if ~exist(outputDir, 'dir')
     mkdir(outputDir);
 end
@@ -138,17 +153,53 @@ solveMetrics.featurePointB_T = [bx(1); by(1); bz(1)];
 if any(~isfinite(solveMetrics.featurePointB_T))
     error('COMSOL returned a non-finite reduced field at (0,0,-15 m).');
 end
+solveMetrics.divergenceRelativeRms = estimate_divergence(model);
 if exportPlanes
-    export_proxy_planes(model, caseId, outputDir);
+    export_proxy_planes(model, caseId, outputDir, filePrefix);
+    if caseId == 1
+        export_proxy_hull_surface(model, outputDir, filePrefix);
+    end
 end
 
 fprintf('\nCase %d, mesh size %d: %d DOFs, solved in %.3f s.\n', ...
     caseId, meshSize, solveMetrics.dofCount, solveMetrics.solveTimeSec);
 fprintf('Hull boundary entities: %d.\n', numel(hullBoundaries));
+fprintf('Local scaled divergence RMS: %.4g.\n', ...
+    solveMetrics.divergenceRelativeRms);
 fprintf('This is a simplified proxy geometry, not the official submarine model.\n');
 end
 
-function export_proxy_planes(model, caseId, outputDir)
+function scaledRms = estimate_divergence(model)
+mu0ReducedField = {'mu0_const*mfnc.redHx', ...
+    'mu0_const*mfnc.redHy', 'mu0_const*mfnc.redHz'};
+samplePoints = [0, 0, -15; 10, 0, -15; 0, 10, -15; 0, 0, -30].';
+stepSize = 0.1;
+scaledDivergence = zeros(1, size(samplePoints, 2));
+for pointIndex = 1:size(samplePoints, 2)
+    point = samplePoints(:, pointIndex);
+    offsets = stepSize * [ ...
+        0, 1, -1, 0, 0, 0, 0; ...
+        0, 0, 0, 1, -1, 0, 0; ...
+        0, 0, 0, 0, 0, 1, -1];
+    [bx, by, bz] = mphinterp(model, mu0ReducedField, ...
+        'coord', point + offsets);
+    samples = [bx; by; bz];
+    if any(~isfinite(samples(:)))
+        error('COMSOL returned non-finite values in the divergence check.');
+    end
+    divergence = (samples(1, 2) - samples(1, 3) + ...
+        samples(2, 4) - samples(2, 5) + ...
+        samples(3, 6) - samples(3, 7)) / (2 * stepSize);
+    fieldMagnitude = norm(samples(:, 1));
+    if fieldMagnitude <= eps
+        error('Cannot scale divergence by a zero field magnitude.');
+    end
+    scaledDivergence(pointIndex) = 2 * abs(divergence) / fieldMagnitude;
+end
+scaledRms = sqrt(mean(scaledDivergence .^ 2));
+end
+
+function export_proxy_planes(model, caseId, outputDir, filePrefix)
 mu0ReducedField = {'mu0_const*mfnc.redHx', ...
     'mu0_const*mfnc.redHy', 'mu0_const*mfnc.redHz'};
 planesZ = [-15, -10, -20, -30, 15];
@@ -164,7 +215,7 @@ for planeIndex = 1:numel(planesZ)
     end
 
     filePath = fullfile(outputDir, ...
-        sprintf('proxy_sub_case%d_z%+d.csv', caseId, zPlane));
+        sprintf('%s_case%d_z%+d.csv', filePrefix, caseId, zPlane));
     fileId = fopen(filePath, 'w');
     if fileId < 0
         error('Could not open proxy CSV for writing: %s', filePath);
@@ -176,4 +227,39 @@ for planeIndex = 1:numel(planesZ)
     clear fileCleanup;
     fprintf('Wrote %s (%d points).\n', filePath, numel(xGrid));
 end
+end
+
+function export_proxy_hull_surface(model, outputDir, filePrefix)
+theta = linspace(0, pi, 31);
+phi = linspace(0, 2 * pi, 64);
+[phiGrid, thetaGrid] = meshgrid(phi, theta);
+x = 16 * cos(thetaGrid);
+y = 2.5 * sin(thetaGrid) .* cos(phiGrid);
+z = 2.5 * sin(thetaGrid) .* sin(phiGrid);
+coveredBySail = x >= -2 & x <= 2 & y >= -0.8 & y <= 0.8 & ...
+    z >= 2.2 & z <= 4.2;
+x(coveredBySail) = NaN;
+y(coveredBySail) = NaN;
+z(coveredBySail) = NaN;
+valid = isfinite(x(:)) & isfinite(y(:)) & isfinite(z(:));
+coordinates = [x(valid).'; y(valid).'; z(valid).'];
+[bx, by, bz] = mphinterp(model, ...
+    {'mu0_const*mfnc.redHx', 'mu0_const*mfnc.redHy', ...
+    'mu0_const*mfnc.redHz'}, 'coord', coordinates);
+field = [bx(:), by(:), bz(:)];
+if any(~isfinite(field(:)))
+    error('COMSOL returned non-finite magnetic field on the proxy hull surface.');
+end
+normal = [coordinates(1, :).'/16^2, ...
+    coordinates(2, :).'/2.5^2, coordinates(3, :).'/2.5^2];
+normal = normal ./ vecnorm(normal, 2, 2);
+tangentField = field - sum(field .* normal, 2) .* normal;
+surfaceTable = table(coordinates(1, :).', coordinates(2, :).', ...
+    coordinates(3, :).', field(:, 1), field(:, 2), field(:, 3), ...
+    vecnorm(tangentField, 2, 2), 'VariableNames', ...
+    {'x_m', 'y_m', 'z_m', 'Bx_T', 'By_T', 'Bz_T', 'Btangent_T'});
+outputPath = fullfile(outputDir, ...
+    sprintf('%s_surface_case1.csv', filePrefix));
+writetable(surfaceTable, outputPath);
+fprintf('Wrote %s (%d surface points).\n', outputPath, height(surfaceTable));
 end
