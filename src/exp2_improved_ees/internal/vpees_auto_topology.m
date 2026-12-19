@@ -15,7 +15,7 @@ function axes_str = vpees_auto_topology(pts_xyz, B_meas, hull_cfg, max_loops)
         hull_cfg = vpees_submarine_envelope();
     end
     if nargin < 4 || isempty(max_loops)
-        max_loops = 7;
+        max_loops = 8;
     end
 
     b_vec = double(B_meas(:));
