@@ -1,0 +1,14 @@
+method_id,case_id,loop_id,axis_type,verified_edge_sign
+baseline_ees,case1,1,X,1
+baseline_ees,case1,2,Z,1
+baseline_ees,case1,3,Z,1
+baseline_ees,case1,4,X,1
+baseline_ees,case1,5,Z,1
+baseline_ees,case1,6,X,1
+baseline_ees,case1,7,X,1
+baseline_ees,case1,8,Z,1
+improved_vpees,case1,1,X,1
+improved_vpees,case1,2,Z,1
+improved_vpees,case1,3,Z,1
+improved_vpees,case1,4,Z,1
+improved_vpees,case1,5,Z,1

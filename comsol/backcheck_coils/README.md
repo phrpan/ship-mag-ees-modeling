@@ -12,30 +12,43 @@ loop_id,axis_type,center_x_m,center_y_m,center_z_m,radius_m,current_A
 
 ## 使用 LiveLink for MATLAB
 
-启动已连接 COMSOL Server 的 MATLAB，从仓库根目录执行以下命令。首次调试选用论文五环。脚本首先用逐环 +1 A 求解核对边电流方向，再施加有符号电流并对五个标准平面采样。仅在已通过图形界面核对每环箭头方向时传入 `EdgeSigns`。
+启动 COMSOL 6.4 LiveLink for MATLAB。从仓库根目录运行批处理入口；它会先逐环用 +1 A 核对边电流右手方向，再分别求解两组 case1 反演线圈，比较 80 m 近场域的 12/8 m 局部网格，并导出最细档结果。
 
 ```matlab
-addpath(fullfile(pwd,'comsol','backcheck_coils'))
-csv = fullfile('comsol','backcheck_coils','coils_paper_table1_case1_gen4.csv');
-model = build_coil_backcheck(csv,"case1","paper_table1");
+comsolRoot = 'F:\Downloads\comsol\COMSOL64\Multiphysics';
+addpath(fullfile(comsolRoot,'mli'));
+[port,~] = mphstartcomsolmphserver('comsolpath',comsolRoot, ...
+    'np',4,'silent','on','timeout',120,'hide','on');
+mphstart(port);
+addpath(fullfile(pwd,'comsol','backcheck_coils'));
+outputs = run_teamleader_backcheck;
 ```
 
-交接到队友的真值后，可运行实际回代。`ModelPath` 可用于区分不同工况的轻量模型；默认模型路径为 `comsol/backcheck_coils/ees_coil_backcheck_clean.mph`。
+如需单独重算一种线圈，可明确指定输入参数 CSV。几何与背景场只含真空和线圈电流，不叠加地磁背景：
 
 ```matlab
 csv = fullfile('results','models','coils_improved_vpees_case1.csv');
-model = build_coil_backcheck(csv,"case1","improved_vpees");
+model = build_coil_backcheck(csv,"case1","improved_vpees", ...
+    CoreRadius_m=80,CoreMaxSize_m=5,FarMaxSize_m=100,Radius_m=300);
 backcheck = compare_coil_backcheck("case1","improved_vpees",CoilCsv=csv);
 ```
 
-`build_coil_backcheck` 将 `mf.Bx`、`mf.By`、`mf.Bz` 以 T 写到 `results/backcheck/fields/coil_<method>_<case>_z<depth>.csv`。脚本以 `excludedata='on'` 保存轻量 MPH，当前会话中的模型可以继续查看解和绘图。提交前用 COMSOL 重新打开 MPH，检查网格与解状态及 5 MB 大小限制。 [COMSOL mphsave 说明](https://doc.comsol.com/6.3/doc/com.comsol.help.llmatlab/llmatlab_ug_ref.9.58.html)
+`build_coil_backcheck` 使用 300 m 外球，并把 `|x|,|y|,|z|<=80 m` 的近场域与远场分区；近场与圆环边分别设置局部尺寸，远场最大尺寸默认 100 m。`mf.Bx`、`mf.By`、`mf.Bz` 以 T 写到 `results/backcheck/fields/coil_<method>_<case>_z<depth>.csv`。批处理结果包括：
+
+- `coil_backcheck_mesh_convergence.csv`：五个评估平面上相邻局部网格的矢量相对变化、RMSE 和最大点差；
+- `coil_backcheck_edge_signs_case1.csv`：逐环自动校核的电流方向；
+- `coil_backcheck_metrics_baseline_ees_case1.csv`、`coil_backcheck_metrics_improved_vpees_case1.csv` 及合并表：COMSOL 场—艇体扰动场、COMSOL 场—毕奥–萨伐尔积分、积分场—艇体扰动场三组误差；
+- `coil_backcheck_<method>_case1.pdf/png`：`z=-15 m` 场图、矢量残差图及 `y=0` 龙骨线分量对比；
+- `ees_coil_backcheck_clean.mph`：关闭网格/求解数据后的轻量模型。
+
+批处理用 `verify_clean_coil_model` 重新打开 MPH，断言文件小于 5 MB 且不含网格和求解。若最细相邻网格相对变化仍超过 3%，应在 `CoreSizes_m` 中继续细化，不能把未收敛结果标记为通过。 [COMSOL mphsave 说明](https://doc.comsol.com/6.3/doc/com.comsol.help.llmatlab/llmatlab_ug_ref.9.58.html)
 
 ## 在 COMSOL 图形界面操作
 
-1. 在 3D 模型向导中选 `AC/DC > 电磁场 > 磁场 (mf)` 及`稳态`。几何单位设为 m，在原点建立半径 120 m 的球作为起始外域。外域设为自由空间（相对磁导率为 1），外球采用磁绝缘，背景场为零。
+1. 在 3D 模型向导中选 `AC/DC > 电磁场 > 磁场 (mf)` 及`稳态`。几何单位设为 m，在原点建立半径至少 300 m 的球形空气域，并在 80 m 半径处分割近场/远场网格区。外域设为自由空间（相对磁导率为 1），采用磁绝缘边界，背景场为零。
 2. 按 CSV 每行添加参数曲线，使用 `s∈[0,2π]`。在圆心平移前，X 环为 `(0,R cos(s),R sin(s))`，Y 环为 `(R sin(s),0,R cos(s))`，Z 环为 `(R cos(s),R sin(s),0)`。形成联合体并保留环对应的内部边。若拓扑将环拆成多段，逐段检查边方向。
-3. 在 `mf` 下对每环添加`边电流`。顺着 COMSOL 红箭头为正。箭头与参数递增方向一致时输入 CSV 电流，方向相反时输入相反数。可逐环通入物理方向 +1 A，在距圆心轴向 $2R$ 的点核对磁感应强度轴向分量为正。 [COMSOL Edge Current](https://doc.comsol.com/6.3/doc/com.comsol.help.acdc/acdc_ug_magnetic_fields.08.080.html)
-4. 对圆环边局部细化，自由四面体划分球域，运行稳态。将外球依次扩展，例如 120 → 160 m，并加密环与采样区网格。在固定采样点复算相邻设置的矢量相对差，同时和积分场比较。论文中记录半径、网格设置、自由度与误差变化。
+3. 在 `mf` 下对每环添加`边电流`，电流参数为 `Ie`。顺着 COMSOL 红箭头为正；若方向相反，调整该环电流符号。逐环通入物理方向 +1 A，在轴向点核对磁感应强度分量符号；自动建模脚本会逐环与毕奥–萨伐尔解进行方向检查。 [COMSOL Edge Current](https://doc.comsol.com/6.3/doc/com.comsol.help.acdc/acdc_ug_magnetic_fields.08.080.html)
+4. 对圆环边、80 m 内近场域分别设置局部细网格，外侧远场用粗网格，使用自由四面体网格求解。固定外球半径 300 m 和远场尺寸，逐档细化近场尺寸，在五个采样平面比较相邻网格的三分量相对差；另将有限元场与毕奥–萨伐尔积分场逐点比较。
 5. 在结果中创建五个切平面。按 `x,y=-40:2:40 m` 在各平面导出数据，保存统一六列 `x_m,y_m,z_m,Bx_T,By_T,Bz_T`，移除 COMSOL 注释行并保留 1681 个坐标。确认 `+15 m` 文件名有加号。随后运行 `compare_coil_backcheck`，得到误差表、共享模值色标切面，以及 `y=0,z=-15 m` 的三分量龙骨线。
 6. 三维磁力线分别从两个已求解的三维模型生成。使用同一组空间种子、同一视角和色标，避开线电流几何。线圈使用 `(mf.Bx,mf.By,mf.Bz)`，艇体使用 `mu0_const*(mfnc.redHx,mfnc.redHy,mfnc.redHz)` 三个分量。保存求解结果供分析后，再用无解和无网格的副本交接。
 
