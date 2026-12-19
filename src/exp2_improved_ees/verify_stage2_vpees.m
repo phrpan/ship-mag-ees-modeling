@@ -28,7 +28,7 @@ function stage2_report = verify_stage2_vpees()
         meta_tr.num_points, meta_tr.source_tag);
 
     %% --------------------------------------------------------------------
-    %  [Check A] 零参数盲测接口契约测试 (模拟组员 4 直接传入空 struct())
+    %  [Check A] 零参数默认配置接口一致性测试 (直接传入空 struct())
     %% --------------------------------------------------------------------
     model_blind = train_improved_vpees(pts_train, B_train, struct());
     B_pred_blind = predict_improved_vpees(model_blind, pts_zm20);

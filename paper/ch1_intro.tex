@@ -1,0 +1,137 @@
+% -*- coding: utf-8 -*-
+\section{\texorpdfstring{引\quad 言}{引言}}
+\label{sec:intro}
+
+随着现代水下预警与反潜探测体系由单一声学通道向声、磁、电场及红外多物理场复合体制演进，舰艇空间静磁场因其穿透海水与海底沉积物无衰减、不受水文温跃层干扰且目标特征辨识度极高等物理特性\cite{ref1,ref2}，已成为智能磁引信水雷、海底固定磁探阵列、航空磁异常探测（Magnetic Anomaly Detection, MAD）以及舰艇立体消磁隐身与磁性模拟诱饵系统的核心物理依据\cite{ref3,ref4}。大型潜艇及水面舰艇主要由高磁导率铁磁钢材建造，在地磁场持续磁化与船体建造工艺作用下产生显著的空间感应磁场与固定磁场。由于全空间三维实船海上磁测成本高昂且通常仅能获取水下消磁站有限深度平面或稀疏航迹测线上的离散观测值，如何由近场有限平面观测高精度、高稳健性地反演重构舰艇全空间三维磁场，并直接服务于下游物理消磁或模拟线圈设计，始终是舰船电磁场工程领域的难点与前沿课题\cite{ref5,ref6}。
+
+现有舰船磁场建模方法在物理范式上主要分为数值正演法与等效源反演法两大体系。数值方法以三维有限元法（FEM）、边界元法（BEM）及标量磁位积分方程法（IEM）为代表\cite{ref6,ref7}，能够精确刻画复杂曲面铁磁壳体与磁导率空间分布。然而，潜艇耐压壳与指挥台围壳属于典型的大长细比极薄壁铁磁结构（艇长逾 $30\text{ m}$ 而壳厚仅约 $0.05\text{ m}$，特征尺度跨度超过三个数量级），若直接对薄壁实体划分三维体网格极易引发单元畸变与自由度激增；即便引入切向磁屏蔽薄壳边界与约化标量磁位法，亦依赖已知精确几何与材料先验，难以直接用于实测磁场的在线反演。
+
+\begin{figure}[!t]
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tikzpicture}[
+    font=\scriptsize\sffamily,
+    >=Stealth,
+    box/.style={draw=apsgray!80, rounded corners=2.5pt, line width=0.6pt, align=center, minimum height=14.5pt, inner sep=3.2pt},
+    bluebox/.style={box, fill=apsblue!10, draw=apsblue!80, text=apsblue!95!black},
+    tealbox/.style={box, fill=apsteal!10, draw=apsteal!85, text=apsteal!90!black},
+    redbox/.style={box, fill=apsred!10, draw=apsred!80, text=apsred!90!black},
+    orangebox/.style={box, fill=apsorange!12, draw=apsorange!85, text=apsorange!90!black},
+    arr/.style={->, line width=0.7pt, draw=apsgray!90}
+  ]
+    % 顶部：有限元真值与测量层
+    \node[bluebox, minimum width=6.75cm, font=\scriptsize\heiti] (fem) at (0, 3.92)
+      {三维铁磁潜艇薄壳约化场有限元正演基准\\[-1pt]
+       {\tiny $600\text{ m}$ 大空气域 $\cdot$ $74.8$ 万自由度 $\cdot$ $z=-15\text{ m}$ 主建模面观测 $\bm{B}_{\mathrm{meas}}$}};
+
+    % 左支路：传统磁性源
+    \node[orangebox, minimum width=3.12cm] (mag1) at (-1.82, 2.66)
+      {\textbf{传统磁性等效源路线}\\{\tiny 磁偶极子阵列 $+$ 旋转椭球}};
+    \node[orangebox, minimum width=3.12cm] (mag2) at (-1.82, 1.52)
+      {线性核方程 $\bm{F}_m\bm{m}=\bm{b}$\\{\tiny 加密病态 $\kappa_2(\bm{F}_m)\!\to\!10^{12}$}\\{\tiny Tikhonov / MOPSO 抑制}};
+    \node[box, fill=gray!10, dashed, minimum width=3.12cm] (mag3) at (-1.82, 0.16)
+      {抽象虚拟磁矩 $\bm{m}_j$\\{\tiny 需二次“磁$\to$电”换算设计线圈}};
+
+    % 右支路：本文电性源
+    \node[tealbox, minimum width=3.12cm] (ees1) at (1.82, 2.66)
+      {\textbf{电性等效源直通路线}\\{\tiny 闭合三维三轴载流圆环阵列}};
+    \node[redbox, minimum width=3.12cm] (ees2) at (1.82, 1.52)
+      {\textbf{本文改进 VP-EES 模型}\\{\tiny 变投影闭式消元 ($36\!\sim\!219\times$ 提速)}\\{\tiny 流线变半径 $R_{\mathrm{hull}}(u)$ $+$ 围壳偏置 $w_j$}};
+    \node[tealbox, minimum width=3.12cm] (ees3) at (1.82, 0.16)
+      {直接输出可绕制物理线圈\\{\tiny $(u_j,w_j,R_j,I_j)\to$ 三维电流场回代}};
+
+    % 底部：多维评测闭环
+    \node[bluebox, minimum width=6.75cm] (eval) at (0, -1.02)
+      {\textbf{多维工程极限横向评测与三维物理场闭环互验}\\
+       {\tiny $\pm 10\text{ nT}$ 强噪鲁棒性 $\mid$ 四平面双向外推 $\mid$ 消磁站 $3$ 航迹稀疏反演 $\mid$ 物理线圈回代误差 $2.01\%$}};
+
+    % 连线
+    \draw[arr] (fem.south) ++(-1.82,0) -- (mag1.north);
+    \draw[arr] (fem.south) ++( 1.82,0) -- (ees1.north);
+    \draw[arr] (mag1) -- (mag2);
+    \draw[arr] (mag2) -- node[left=1.5pt, font=\tiny, text=apsorange!90!black]{二次设计} (mag3);
+    \draw[arr, draw=apsred!85] (ees1) -- (ees2);
+    \draw[arr, draw=apsteal!85] (ees2) -- node[right=1.5pt, font=\tiny, text=apsteal!90!black]{建模即应用} (ees3);
+    \draw[arr] (mag3.south) -- ([xshift=-1.82cm]eval.north);
+    \draw[arr, draw=apsteal!85] (ees3.south) -- ([xshift=1.82cm]eval.north);
+
+    % 外框分组标注
+    \begin{scope}[on background layer]
+      \node[draw=apsorange!45, fill=apsorange!3, rounded corners=3pt, fit=(mag1)(mag2)(mag3), inner sep=2.8pt] {};
+      \node[draw=apsteal!45, fill=apsteal!3, rounded corners=3pt, fit=(ees1)(ees2)(ees3), inner sep=2.8pt] {};
+    \end{scope}
+  \end{tikzpicture}}
+  \bfigcap{磁性源与电性源建模工程链路对比及本文多维对比研究总体框架}{Comparison of magnetic and electrical equivalent source engineering routes and the overall multi-dimensional research framework of this work.}{fig:framework}
+\end{figure}
+
+等效源法通过在艇体包络内部构建虚拟源阵列并反演源强与空间位置以逼近实测场，兼具计算敏捷性与空间换算能力\cite{ref8}。长期以来，主流等效源集中于点磁偶极子阵列\cite{ref9,ref10}及“均匀磁化旋转椭球体$+$磁偶极子阵列”混合磁性源模型\cite{ref11,ref12,ref13}。然而，磁性等效源面临两项固有瓶颈：其一，\textbf{数学反演的严重不适定性（Ill-posedness）}——当为提升近场拟合精度而在中轴线上加密偶极子时，相邻偶极子在远距离测量面上的格林核列向量高度近似线性相关，核矩阵条件数随源数呈指数级爆炸，微弱测量噪声即可诱发最小二乘解的正负剧烈震荡与外推崩溃，不得不额外引入 Tikhonov 正则化或复杂多目标进化寻优（MOPSO）加以折中\cite{ref12,ref14}；其二，\textbf{物理模拟的“磁-电割裂”}——如图~\ref{fig:framework} 左支路所示，磁偶极子仅是抽象数学点源，在面向消磁站地磁模拟线圈、舰载绕组或水下磁诱饵设计时，必须额外经历从“虚拟磁矩”到“实际通电电缆”的二次逆向设计，显著增加了系统复杂度与转换误差\cite{ref15,ref16}。
+
+\begin{figure}[t]
+  \centering
+  \resizebox{0.94\columnwidth}{!}{%
+  \begin{tikzpicture}[font=\scriptsize\sffamily, >=Stealth, scale=0.84]
+    % 五层空间采样平面示意
+    \fill[apsorange!8, draw=apsorange!65, dashed, line width=0.5pt]
+      (-3.8, 2.02) -- (3.3, 2.02) -- (4.0, 2.46) -- (-3.1, 2.46) -- cycle;
+    \node[right, text=apsorange!85!black, font=\tiny\bfseries] at (-3.72, 2.25)
+      {$z=+15\text{ m}$ (航空磁探非对称外推面)};
+
+    \fill[apsteal!7, draw=apsteal!60, dashed, line width=0.45pt]
+      (-3.8, -0.82) -- (3.3, -0.82) -- (4.0, -0.42) -- (-3.1, -0.42) -- cycle;
+    \node[right, text=apsteal!85!black, font=\tiny] at (-3.72, -0.64)
+      {$z=-10\text{ m}$ (近场向内外推面)};
+
+    % 主建模面 z = -15 m + 三条航迹线
+    \fill[apsblue!11, draw=apsblue!85, line width=0.65pt]
+      (-3.8, -1.60) -- (3.3, -1.60) -- (4.0, -1.15) -- (-3.1, -1.15) -- cycle;
+    \draw[apsred!85, line width=0.75pt, densely dashed] (-3.58, -1.50) -- (3.52, -1.50);
+    \draw[apsred!85, line width=0.90pt] (-3.45, -1.37) -- (3.65, -1.37);
+    \draw[apsred!85, line width=0.75pt, densely dashed] (-3.32, -1.24) -- (3.78, -1.24);
+    \node[right, text=apsblue!95!black, font=\tiny\bfseries] at (-3.72, -1.76)
+      {$z=-15\text{ m}$ 主建模面 ($41\!\times\!41$ 网格；红线：消磁站 $3$ 航迹 $y\in\{-10,0,10\}\text{ m}$)};
+
+    \fill[apsgray!8, draw=apsgray!55, dashed, line width=0.45pt]
+      (-3.8, -2.32) -- (3.3, -2.32) -- (4.0, -1.94) -- (-3.1, -1.94) -- cycle;
+    \node[right, text=apsgray!95!black, font=\tiny] at (-3.72, -2.15)
+      {$z=-20\text{ m},\,-30\text{ m}$ (深层向外外推面)};
+
+    % 潜艇椭球主壳与围壳
+    \shade[ball color=apsblue!22, opacity=0.42] (0.1, 0.45) ellipse (2.65cm and 0.48cm);
+    \draw[apsblue!85!black, line width=0.8pt] (0.1, 0.45) ellipse (2.65cm and 0.48cm);
+    % 指挥台围壳
+    \fill[apsblue!28, draw=apsblue!85!black, line width=0.75pt, rounded corners=1pt]
+      (-0.32, 0.86) rectangle (0.48, 1.38);
+    \node[right, font=\tiny\bfseries, text=apsblue!90!black] at (0.52, 1.24)
+      {围壳 $Z_{\mathrm{top}}(u)$ ($w_j>0$)};
+
+    % 艇内三轴等效载流圆环
+    \draw[apsblue, line width=1.1pt] (-1.25, 0.45) ellipse (0.14cm and 0.36cm);
+    \draw[->, apsblue, line width=0.8pt] (-1.25, 0.45) -- (-0.92, 0.45) node[above=-1pt, font=\tiny]{$\hat{\bm{e}}_x$};
+    \draw[apsred, line width=1.1pt] (0.08, 1.08) ellipse (0.34cm and 0.11cm);
+    \draw[->, apsred, line width=0.8pt] (0.08, 1.08) -- (0.08, 1.35);
+    \draw[apsteal!90!black, line width=1.05pt] (1.18, 0.45) circle (0.27cm);
+    \fill[apsteal!90!black] (1.18, 0.45) circle (0.8pt);
+    \draw[apsred, line width=1.0pt] (-2.05, 0.45) ellipse (0.23cm and 0.08cm);
+    \draw[apsred, line width=1.0pt] ( 2.15, 0.45) ellipse (0.21cm and 0.07cm);
+
+    % 坐标轴
+    \draw[->, black, line width=0.8pt] (-3.1, 0.45) -- (3.55, 0.45) node[right, font=\scriptsize\bfseries]{$x$};
+    \draw[->, black, line width=0.8pt] (0.1, -0.25) -- (0.1, 1.90) node[above, font=\scriptsize\bfseries]{$z$};
+    \draw[->, black, line width=0.75pt] (0.1, 0.45) -- (0.68, 0.82) node[right=-1pt, font=\scriptsize\bfseries]{$y$};
+  \end{tikzpicture}}
+  \bfigcap{潜艇三维几何包络、三轴正交载流圆环与五层空间采样面坐标系定义}{Global coordinate system, 3D hull-sail envelope, three-axis orthogonal current loops, and five spatial evaluation planes.}{fig:coord_geom}
+\end{figure}
+
+依据安培分子电流假说，铁磁舰体宏观磁化场的物理本源均可等效为闭合电流回路的空间叠加。2026 年陈功轩等\cite{ref17}提出了面向工程应用的电性等效源（Electrical Equivalent Source, EES）舰船磁场建模方法，直接以三维闭合载流圆环为基元，采用“由简入繁代数演化$+$先整数网格位置、后增强型烟花算法（EFWA）搜电流”的分级优化策略，打通了“磁场建模即得物理电源模型”的直通链路。尽管该基准方法有效规避了直接求解高维病态方程，但深入审视其数学结构与潜艇几何特征，仍存在三方面亟待突破的局限：
+\begin{enumerate}[label=\arabic*), leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{双层嵌套随机寻优效率瓶颈}：当圆环空间位置与半径固定后，空间磁感应强度对各环电流严格呈线性叠加关系。基准方法在内层仍调用随机群智能算法反复迭代搜索连续电流向量，不仅每评价一个候选位置均需耗费数千次函数估值，更引入了内层随机次优误差；
+  \item \textbf{定半径与中轴整数网格的几何失配}：基准方法将所有圆环半径固定为最大耐压壳半径 $R_0=2.5\text{ m}$，且圆心仅在 $y=z=0$ 中轴线上按 $1\text{ m}$ 整数步长枚举。对于首尾流线收缩的潜艇，首尾端 $2.5\text{ m}$ 定半径圆环将明显刺出真实铁磁壳体边界，违背等效源必须包络于场源内部的调和位势延拓前提；
+  \item \textbf{指挥台围壳垂向非对称性缺失}：真实潜艇背部突出的指挥台围壳破坏了关于 $z=0$ 水平面的镜像对称性，约束于 $z=0$ 中轴线的共轴圆环或点偶极子难以准确刻画艇体上方航空磁探区（$z>0$）与近场浅层（$z=-10\text{ m}$）的非对称畸变梯度。
+\end{enumerate}
+
+针对上述科学问题，本文构建了图~\ref{fig:framework} 所示的“三维薄壳有限元正演—电/磁等效源理论与算法创新—多维极限工况评测—通电线圈三维物理场回代”完整研究闭环，主要贡献如下：
+\begin{enumerate}[label=\arabic*), leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{闭式椭圆积分三轴圆环算子底座}：基于毕奥-萨伐尔定律与局部柱坐标变换推导了三轴正交载流圆环空间磁场闭式解，建立了基于第一、二类完全椭圆积分的毫秒级向量化正向算子，并通过高精度数值求积、远场偶极退化与自由空间无散场性质多重物理校核；
+  \item \textbf{变投影解析加速与三维艇体包络电性源（VP-EES）}：提出内层自适应岭阻尼闭式投影消元与外层连续增强烟花协同寻优的双层混合框架，将反演速度提升 $35.9\sim 219.0$ 倍；同时建立贴合潜艇首尾锥度的变半径包络 $R_{\mathrm{hull}}(u)$、指挥台围壳垂向偏置窗口与条件数对数铰链软约束，通过四级递进消融实验量化了各模块的独立增益；
+  \item \textbf{多维极限对比与百万自由度物理线圈回代互验}：在 $600\text{ m}$ 大空气域潜艇薄壳有限元基准上，系统阐明了基准 EES、改进 VP-EES 与三种磁性混合源（OLS、Tikhonov、MOPSO）在强噪、跨深度/高空双向外推及消磁站三航迹稀疏观测下的性能边界，并通过 $153.6$ 万自由度三维传导电流有限元回代完成了物理闭环验证。
+\end{enumerate}

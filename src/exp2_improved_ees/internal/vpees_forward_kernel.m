@@ -2,9 +2,9 @@ function [A, Bx, By, Bz] = vpees_forward_kernel(pts_xyz, loops, currents)
 %VPEES_FORWARD_KERNEL 公共圆环正向算子无缝适配器（优先调用 src/common/biot_savart_loop.m）
 %
 %   功能描述：
-%       自动检测仓库 `src/common/biot_savart_loop.m`（组员 2 交付）是否已就位：
-%       - 若已就位，优先调用公共 `biot_savart_loop` 并自动对齐核矩阵 A 行排布为 [Ax; Ay; Az]；
-%       - 若尚未推送，零等待回退调用本模块内置高速算子 `vpees_biot_savart_loop`。
+%       自动检测公共算子 `src/common/biot_savart_loop.m` 是否可用：
+%       - 若可用，优先调用公共 `biot_savart_loop` 并自动对齐核矩阵 A 行排布为 [Ax; Ay; Az]；
+%       - 否则自动回退调用本模块内置高速算子 `vpees_biot_savart_loop`。
 
     persistent checked_common has_common common_interleaved
 
@@ -16,7 +16,7 @@ function [A, Bx, By, Bz] = vpees_forward_kernel(pts_xyz, loops, currents)
             if isempty(strfind(path, common_dir)) %#ok<STREMP>
                 addpath(common_dir);
             end
-            % 用 2 个测试点探测组员 2 核矩阵 A 是分块排布 [Ax;Ay;Az] 还是交错排布 [Ax1;Ay1;Az1;...]
+            % 用 2 个测试点自动识别核矩阵 A 是分块排布 [Ax;Ay;Az] 还是交错排布 [Ax1;Ay1;Az1;...]
             try
                 test_pts = [1.5, -2.0, -15.0; -3.0, 4.0, -15.0];
                 test_loop = struct('center_xyz', [0, 0, 0], 'radius_m', 2.5, ...

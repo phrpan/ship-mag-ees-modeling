@@ -1,0 +1,190 @@
+% !TEX program = xelatex
+% -*- coding: utf-8 -*-
+\documentclass[10pt, twocolumn, a4paper, UTF8, fontset=fandol]{ctexart}
+
+% ==================== 页面几何与物理学报双栏版芯 ====================
+\usepackage{geometry}
+\geometry{
+  a4paper,
+  top=21.5mm,
+  bottom=21.5mm,
+  left=16.5mm,
+  right=16.5mm,
+  columnsep=6.8mm,
+  headheight=14pt,
+  headsep=5.5mm,
+  footskip=8.5mm
+}
+
+% ==================== 数学、字体与排版宏包 ====================
+\usepackage{amsmath, amssymb, amsfonts, bm, mathtools}
+\usepackage{newtxtext}
+\usepackage{cuted}        % 跨双栏长公式 strip 环境（对标《物理学报》）
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc, fit, backgrounds, decorations.markings, patterns}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{balance}
+\usepackage[hidelinks, colorlinks=true, linkcolor=blue!65!black, citecolor=blue!65!black, urlcolor=blue!65!black]{hyperref}
+\urlstyle{same}
+
+% ==================== 配色定义（沉稳学术蓝/红/青/灰） ====================
+\definecolor{apsblue}{RGB}{22, 66, 139}
+\definecolor{apsred}{RGB}{186, 38, 42}
+\definecolor{apsteal}{RGB}{18, 122, 108}
+\definecolor{apsorange}{RGB}{204, 106, 16}
+\definecolor{apsgray}{RGB}{90, 98, 108}
+
+% ==================== 章节标题格式（对标《物理学报》） ====================
+\ctexset{
+  section = {
+    format = \large\heiti\raggedright,
+    name = {,},
+    number = \arabic{section},
+    aftername = \hspace{0.75em},
+    beforeskip = 1.15ex plus 0.25ex minus 0.15ex,
+    afterskip = 0.65ex plus 0.15ex
+  },
+  subsection = {
+    format = \normalsize\heiti\raggedright,
+    name = {,},
+    number = \thesection.\arabic{subsection},
+    aftername = \hspace{0.6em},
+    beforeskip = 0.90ex plus 0.2ex minus 0.1ex,
+    afterskip = 0.45ex plus 0.1ex
+  },
+  subsubsection = {
+    format = \small\heiti\raggedright,
+    name = {,},
+    number = \thesubsection.\arabic{subsubsection},
+    aftername = \hspace{0.5em},
+    beforeskip = 0.6ex plus 0.15ex,
+    afterskip = 0.3ex
+  }
+}
+
+% ==================== 图表双语规范标题样式 ====================
+\captionsetup{
+  font={footnotesize},
+  labelfont={bf},
+  labelsep=quad,
+  skip=4.5pt
+}
+\newcommand{\bfigcap}[3]{%
+  \caption{#1\protect\\[1.5pt]{\scriptsize\rmfamily\textbf{Fig.~\thefigure.}\hspace{0.45em}#2}\label{#3}}%
+}
+\newcommand{\btabcap}[3]{%
+  \caption{#1\protect\\[1.5pt]{\scriptsize\rmfamily\textbf{Table~\thetable.}\hspace{0.45em}#2}\label{#3}}%
+}
+
+% ==================== 跨栏长公式物理学报角标线修饰（整块同页置顶防跨页拆裂） ====================
+\newlength{\apscolw}
+\newcommand{\apsstripbegin}{%
+  \setlength{\apscolw}{\columnwidth}%
+  \begin{figure*}[t]%
+  \noindent\begin{minipage}{\textwidth}%
+  \noindent\begin{tikzpicture}
+    \draw[apsgray!75, line width=0.45pt] (0,0) -- (\apscolw,0) -- (\apscolw,0.16);
+  \end{tikzpicture}\par\vspace{-3pt}%
+}
+\newcommand{\apsstripend}{%
+  \par\vspace{-3pt}\noindent\hfill\begin{tikzpicture}
+    \draw[apsgray!75, line width=0.45pt] (0,-0.16) -- (0,0) -- (\apscolw,0);
+  \end{tikzpicture}%
+  \end{minipage}%
+  \vspace{-4pt}%
+  \end{figure*}%
+}
+
+% ==================== 页眉页脚设置 ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{\footnotesize {\color{apsblue}\heiti 《电磁场与电磁波》课程论文}\quad {\color{apsblue}\itshape Electromagnetic Fields and Waves}\quad \textbf{2026}\quad 选题 A8}
+\fancyfoot[C]{\footnotesize \thepage}
+\renewcommand{\headrulewidth}{0.55pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ==================== 严格图文穿插浮动体控制（杜绝整页堆图与远距漂移） ====================
+\setcounter{topnumber}{2}
+\setcounter{bottomnumber}{1}
+\setcounter{totalnumber}{3}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\topfraction}{0.66}
+\renewcommand{\bottomfraction}{0.48}
+\renewcommand{\textfraction}{0.28}
+\renewcommand{\dbltopfraction}{0.68}
+\renewcommand{\floatpagefraction}{0.88}
+\renewcommand{\dblfloatpagefraction}{0.88}
+
+% ==================== 常用数学算子与行距间距 ====================
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Cond}{Cond}
+\setlength{\abovedisplayskip}{5.5pt plus 1.5pt minus 1.5pt}
+\setlength{\belowdisplayskip}{5.5pt plus 1.5pt minus 1.5pt}
+\setlength{\textfloatsep}{8.5pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{9.5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7.5pt plus 1.5pt minus 1.5pt}
+\linespread{1.06}
+
+\begin{document}
+
+% ==================== 首页通栏标题、共同一作与摘要区 ====================
+\twocolumn[{%
+  \begin{center}
+    \vspace*{1pt}
+    {\LARGE\heiti 基于分级群智能优化的舰艇电性等效源磁场建模及与\\[4pt]
+    磁偶极子阵列、有限元仿真的多维对比研究\textsuperscript{\color{apsblue}*}}\\[11pt]
+
+    {\large\kaishu
+      潘浩睿\textsuperscript{*} \hspace{1.4em}
+      刘彦廷\textsuperscript{*} \hspace{1.4em}
+      李含曦\textsuperscript{*} \hspace{1.4em}
+      张博思进\textsuperscript{*} \hspace{1.4em}
+      常宇博\textsuperscript{*}
+    }\\[5pt]
+
+    {\small\songti
+      （华中科技大学，《电磁场与电磁波》课程论文，2026 年 12 月）
+    }\\[10pt]
+  \end{center}
+
+  \begin{center}
+  \begin{minipage}{0.94\textwidth}
+    \setlength{\parindent}{2em}
+    \small\songti
+    舰艇空间扰动磁场的高精度反演建模与物理复现是水下磁隐身消磁、磁异常探测及海上磁诱饵设计的核心理论基础。针对传统磁性等效源参数物理意义抽象、加密排布时核矩阵奇异值指数衰减引发严重病态过拟合，以及现有电性等效源在固定半径中轴整数网格与内层随机群智能搜电流架构下计算耗时高、近场与指挥台围壳非对称区逼近受限等问题，本文提出了一种融合变投影（Variable Projection, VP）解析消元与艇体三维流线变半径及围壳垂向偏置约束的改进型电性等效源建模方法（VP-EES），并构建了涵盖三维薄壳有限元正演、基准电性源、改进型电性源、磁偶极子-旋转椭球混合源及三维有限元通电线圈物理回代的全链路多维对比体系。首先，从毕奥-萨伐尔定律出发推导了基于第一、二类完全椭圆积分的三轴载流圆环闭式正向算子；其次，利用电流参数线性可分离特性建立自适应岭阻尼闭式电流投影，将双层随机寻优降维为仅含连续几何参数的低维流形搜索，并引入核矩阵条件数对数铰链软惩罚与三维艇体包络几何约束。基于 $600\text{ m}$ 大空气域铁磁潜艇三维薄壳约化场有限元基准（$74.8$ 万自由度，网格收敛误差 $1.42\%$，同心球壳解析校核误差 $\le 3.07\%$）的实验表明：VP-EES 较基准内层烟花算法提速 $35.9\sim 219.0$ 倍，主建模面（$z=-15\text{ m}$）无噪相对误差低至 $0.63\%\sim 0.98\%$；在 $\pm 10\text{ nT}$ 强噪干扰、$z\in\{-10,-20,-30,+15\}\text{ m}$ 跨平面双向外推及消磁站 $3$ 航迹稀疏采样（仅 $7.3\%$ 测点）工况下，VP-EES 较基准电性源将近场外推与稀疏重构误差分别降低 $60\%\sim 75\%$ 与 $38\%\sim 80\%$；将反演所得 $5$ 环物理参数直接回代至 $153.6$ 万自由度三维电流有限元模型，有限元线圈场与解析积分场误差仅 $1.41\%\sim 1.87\%$，对潜艇薄壳扰动场的物理复现误差低至 $2.01\%$（$z=-15\text{ m}$）与 $3.04\%$（$z=-10\text{ m}$），验证了“反演即得可绕制物理线圈”的工程闭环价值。
+
+    \vspace{5pt}
+    \noindent{\heiti 关键词：}舰艇磁场建模，电性等效源，变投影算法，增强型烟花算法，磁偶极子混合模型，有限元物理回代\\[3pt]
+    \noindent{\heiti 代码仓库：}\url{https://github.com/phrpan/ship-mag-ees-modeling}
+  \end{minipage}
+  \end{center}
+  \vspace{8pt}
+  \noindent{\color{apsgray!65}\rule{\textwidth}{0.45pt}}
+  \vspace{4pt}
+}]
+
+% ==================== 首页左下角共同第一作者与同等贡献声明 ====================
+{
+  \renewcommand{\thefootnote}{}
+  \footnotetext{\hspace{-1.2em}\textsuperscript{\color{apsblue}*} \textbf{共同第一作者（Equal contribution）}：五位作者对本研究具有同等贡献。按课题总体规划模块分工：潘浩睿负责总体架构统筹、改进型变投影电性等效源（VP-EES）与三维流线包络/围壳偏置理论建模及四级消融实验；刘彦廷负责铁磁潜艇三维薄壳约化场有限元正演建模、网格无关性验证、球壳解析校核与标准扰动场基准构建；李含曦负责三轴载流圆环完全椭圆积分正向算子构建与物理校核及增强型烟花算法（EFWA）基准电性源迭代建模复现；张博思进负责磁偶极子阵列与均匀磁化旋转椭球混合等效源建模、奇异值病态机理剖析及正则化/多目标求解对比；常宇博负责多维工程工况（抗噪、跨深度/高空外推、稀疏航迹）横向评测体系及等效通电圆环阵列的三维有限元物理场回代验证；五位作者共同完成论文撰写与审校。}
+}
+
+\input{ch1_intro}
+\input{ch2_theory}
+\input{ch3_matlab}
+\input{ch4_results}
+\input{ch5_comsol}
+\input{ch6_conclusion_refs}
+
+\end{document}

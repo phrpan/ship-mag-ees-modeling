@@ -1,5 +1,5 @@
 function [xyz, B] = exp4_read_field(filename, depth)
-% 按交接标准读取磁场表，统一整理为 meshgrid 的行顺序。
+% 读取标准六列三维扰动磁场数据表，并统一对齐为 meshgrid 行顺序。
 arguments
     filename (1,1) string
     depth (1,1) double

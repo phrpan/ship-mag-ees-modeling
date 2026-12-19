@@ -1,10 +1,10 @@
 function test_magnetic_hybrid()
-%TEST_MAGNETIC_HYBRID 组员 3 模块的 MATLAB 数值回归测试。
+%TEST_MAGNETIC_HYBRID 磁偶极子与旋转椭球混合等效源模块的数值回归测试。
 
 test_kernels();
 test_linear_fit();
 test_mopso();
-fprintf('组员 3 数值测试通过（正演核、线性反演、MOPSO）。\n');
+fprintf('磁性混合源数值测试通过（正演核、线性反演、MOPSO）。\n');
 end
 
 function test_kernels()

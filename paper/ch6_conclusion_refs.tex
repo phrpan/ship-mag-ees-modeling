@@ -1,0 +1,79 @@
+% -*- coding: utf-8 -*-
+\section{\texorpdfstring{结\quad 论}{结论}}
+\label{sec:conclusion}
+\balance
+
+本文围绕舰艇空间感应扰动磁场的高精度反演建模与物理线圈直通复现问题，构建了三维薄壳有限元正演基准、基准电性等效源（EFWA）、改进型变投影三维包络电性等效源（VP-EES）、磁偶极子-旋转椭球混合源（OLS / Tikhonov / MOPSO）以及三维传导电流有限元物理回代的全链路对比研究体系，得出以下主要结论：
+\begin{enumerate}[label=\arabic*), leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{闭式椭圆积分算子与大域薄壳正演基准确立}：基于局部柱坐标变换建立了与高精度数值求积偏差 $<1.5\times 10^{-14}$ 的三轴正交圆环完全椭圆积分正向算子；同时证实潜艇约化场静磁有限元正演需采用足够大截断空气域（$600\text{ m}$ 级，消除逾 $100\text{ nT}$ 近壁反射偏移）与船壳局部加密网格（$74.8$ 万自由度，平面收敛误差 $1.42\%$，同心球壳解析误差 $\le 3.07\%$）；
+  \item \textbf{变投影分级消元与三维艇体包络的显著增益}：四级递进消融实验证明，利用电流线性可分离特性构建的自适应岭阻尼变投影闭式消元较基准内层随机烟花寻优提速 $35.9\sim 219.0$ 倍，同时消除了内层随机早熟误差；结合贴合潜艇首尾锥度的变半径包络 $R_{\mathrm{hull}}(u)$、指挥台围壳垂向偏置窗口与条件数对数铰链软约束后，核矩阵条件数稳定在 $22.1\sim 44.4$，三工况建模面无噪相对误差均压低至 $0.63\%\sim 0.98\%$；
+  \item \textbf{多维极限工况下的性能边界与物理线圈闭环验证}：传统磁偶极子阵列在源数加密至 $N_d\ge 20$ 时条件数飙升至 $10^{10}\sim 10^{12}$，$\pm 1\text{ nT}$ 微噪即可引发 $469.6\%$ 的近场外推崩溃，必须依赖 Tikhonov L 曲线或 MOPSO 稀疏布局寻优抑制病态；改进型 VP-EES 在 $\pm 10\text{ nT}$ 强噪、水下跨深度外推（$-30\text{ m}$ 至 $-10\text{ m}$ 误差 $0.28\%\sim 2.98\%$）及消磁站 $3$ 航迹稀疏观测（留出点误差 $0.62\%\sim 0.82\%$）下均展现出优异的精度与鲁棒性，且其反演导出的 $5$ 环物理参数在 $153.6$ 万自由度三维电流有限元物理场回代中与解析场误差仅 $1.41\%\sim 1.87\%$、对铁磁潜艇扰动场的物理复现误差低至 $2.01\%$，实现了“反演建模即得可绕制物理模拟/消磁线圈”的工程闭环。
+\end{enumerate}
+
+后续研究可进一步引入铁磁壳体磁滞非线性与舰艇横摇/纵倾动态姿态耦合，并探索水下平面与舷侧浅层传感器联合布阵以进一步提升高空航空磁探全立体角重构可观性。
+
+% ==================== 参考文献 ====================
+\begin{thebibliography}{99}\footnotesize
+\setlength{\itemsep}{0.45pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{ref1} Holmes J J 2006 \textit{Exploitation of a Ship's Magnetic Field Signatures} (San Rafael: Morgan \& Claypool Publishers) pp1--38
+\bibitem{ref2} 郭成豹, 刘大明 2005 物理学报 \textbf{54} 3628 (Guo C B, Liu D M 2005 \textit{Acta Phys. Sin.} \textbf{54} 3628)
+\bibitem{ref3} 周耀忠, 张国友 2014 \textit{舰船磁场分析与消磁方法} (北京: 国防工业出版社) 第 15—64 页
+\bibitem{ref4} Chadebec O, Coulomb J L, Janet F 2006 \textit{IEEE Trans. Magn.} \textbf{42} 515
+\bibitem{ref5} 张晓晨, 刘大明, 连丽婷 2015 舰船科学技术 \textbf{37} 85
+\bibitem{ref6} 周国华, 肖昌汉, 闫辉 2011 海军工程大学学报 \textbf{23} 17
+\bibitem{ref7} Chadebec O, Coulomb J L, Bongiraud J P, Cauffet G, Le Thiec P 2002 \textit{IEEE Trans. Magn.} \textbf{38} 1005
+\bibitem{ref8} 肖昌汉, 高俊吉, 周国华 2010 兵工学报 \textbf{31} 1074
+\bibitem{ref9} 刘芙妍, 颜冰, 林春生 2019 兵工学报 \textbf{40} 1872
+\bibitem{ref10} 朱武兵, 庄志洪, 赵惠昌 2017 探测与控制学报 \textbf{39} 48
+\bibitem{ref11} 王金根, 龚沈光, 刘胜道 2001 海军工程大学学报 \textbf{13} 39
+\bibitem{ref12} 戴忠华, 周穗华, 张晓兵 2020 国防科技大学学报 \textbf{42} 138
+\bibitem{ref13} 王锴松, 刘胜道, 周国华, 宗敬文 2018 兵工学报 \textbf{39} 748
+\bibitem{ref14} 唐申生, 刘胜道, 周国华 2016 哈尔滨工程大学学报 \textbf{37} 1235
+\bibitem{ref15} 郭成豹, 肖昌汉 2009 电工技术学报 \textbf{24} 13
+\bibitem{ref16} 孙兆林, 姜润翔, 龚沈光 2015 电子学报 \textbf{43} 1626
+\bibitem{ref17} 陈功轩, 王磊, 程军胜, 刘士苋, 王心怡, 王秋良 2026 物理学报 \textbf{75} 070803 (Chen G X, Wang L, Cheng J S, Liu S X, Wang X Y, Wang Q L 2026 \textit{Acta Phys. Sin.} \textbf{75} 070803)
+\bibitem{ref18} Jackson J D 1999 \textit{Classical Electrodynamics} (3rd Ed.) (New York: John Wiley \& Sons) pp178--203
+\bibitem{ref19} Golub G H, Pereyra V 1973 \textit{SIAM J. Numer. Anal.} \textbf{10} 413
+\bibitem{ref20} Stratton J A 1941 \textit{Electromagnetic Theory} (New York: McGraw-Hill) pp207--217
+\bibitem{ref21} Hansen P C, O'Leary D P 1993 \textit{SIAM J. Sci. Comput.} \textbf{14} 1487
+\bibitem{ref22} Tan Y, Zhu Y C 2010 \textit{Advances in Swarm Intelligence (ICSI 2010)} (Berlin: Springer) pp355--364
+\bibitem{ref23} COMSOL AB 2024 \textit{AC/DC Module Application Library Manual: Magnetic Signature of a Submarine} (Stockholm: COMSOL Multiphysics v6.4)
+
+\end{thebibliography}
+
+% ==================== 末尾物理学报标准英文标题与英文摘要页 ====================
+\clearpage
+\onecolumn
+\vspace*{6pt}
+\noindent{\color{apsgray!65}\rule{\textwidth}{0.55pt}}
+\vspace{12pt}
+\begin{center}
+  {\Large\bfseries\rmfamily
+    Ship Magnetic Field Modeling via Hierarchical Swarm-Optimized Electrical Equivalent Sources:\\[3pt]
+    Variable-Projection Acceleration and Multi-Dimensional Comparison with\\[3pt]
+    Magnetic Dipole Arrays and Finite-Element Simulations\textsuperscript{\color{apsblue}*}}
+  \\[11pt]
+  {\large\rmfamily
+    Pan Hao-Rui\textsuperscript{*}\hspace{1.5em}
+    Liu Yan-Ting\textsuperscript{*}\hspace{1.5em}
+    Li Han-Xi\textsuperscript{*}\hspace{1.5em}
+    Zhang Bo-Si-Jin\textsuperscript{*}\hspace{1.5em}
+    Chang Yu-Bo\textsuperscript{*}}
+  \\[5pt]
+  {\small\itshape\rmfamily
+    (Huazhong University of Science and Technology, Course Paper for Electromagnetic Fields and Waves, December 2026)}
+  \\[12pt]
+\end{center}
+
+\begin{center}
+\begin{minipage}{0.94\textwidth}
+  \small\rmfamily\setlength{\baselineskip}{14.5pt}
+  \textbf{Abstract}\quad High-precision inversion and physical reproduction of ship magnetic anomaly signatures are fundamental to underwater magnetic stealth, degaussing coil design, and magnetic anomaly detection (MAD). Traditional magnetic equivalent source (MES) methods suffer from abstract point-dipole parameters and severe matrix ill-conditioning under dense source placement, whereas recent electrical equivalent source (EES) benchmarks relying on fixed-radius on-axis integer grids and inner-loop stochastic swarm current search incur high computational cost and geometric mismatch near tapered hull ends and asymmetric conning-tower sails. In this paper, we propose an improved Variable-Projection Electrical Equivalent Source (VP-EES) method constrained by a three-dimensional hull-sail envelope, and establish a closed-loop multi-dimensional benchmark against baseline EES, prolate-spheroid/dipole hybrid MES solvers (OLS, L-curve Tikhonov, and MOPSO), and 3D finite-element simulations. First, a millisecond-level closed-form forward operator for three-axis orthogonal current loops is derived in local cylindrical coordinates via complete elliptic integrals and verified against numerical quadrature and $\nabla\cdot\bm{B}=0$. Second, leveraging linear separability of loop currents, scale-adaptive ridge-damped SVD variable projection analytically eliminates inner current variables, achieving a $35.9\times$--$219.0\times$ speedup while coupling continuous hull-conforming radii $R_{\mathrm{hull}}(u)$, vertical sail offsets $w_j$, and a log-hinge condition-number soft penalty. Validated on a $600\text{ m}$-domain 3D thin-shell reduced-field submarine benchmark ($7.48\times 10^5$ DOFs, $1.42\%$ mesh convergence), VP-EES reduces modeling-plane relative errors to $0.63\%$--$0.98\%$, maintains $0.64\%$--$0.80\%$ accuracy under $\pm 10\text{ nT}$ strong noise, lowers near-field ($z=-10\text{ m}$) extrapolation and 3-track sparse ($7.3\%$ samples) reconstruction errors by $60\%$--$75\%$ and $38\%$--$80\%$ over baseline EES, and reproduces the submarine anomaly field within $2.01\%$ when directly back-substituted as 5 physical current-carrying coils in a $1.54\times 10^6$-DOF 3D current-field finite-element model.\\[8pt]
+  \textbf{Keywords:} ship magnetic field modeling, electrical equivalent source, variable projection, enhanced fireworks algorithm, magnetic dipole hybrid model, finite-element coil backcheck\\[4pt]
+  \textbf{Code Repository:} \url{https://github.com/phrpan/ship-mag-ees-modeling}\\[10pt]
+  \noindent{\color{apsgray!55}\rule{\textwidth}{0.4pt}}\\[5pt]
+  {\footnotesize \textsuperscript{\color{apsblue}*} \textbf{Equal contribution:} All five authors contributed equally to this work as co-first authors according to the project architecture: \textbf{Pan Hao-Rui} (overall architecture, improved VP-EES theory \& solver, 3D hull-sail envelope \& four-level ablation study); \textbf{Liu Yan-Ting} (3D thin-shell reduced-field forward FEM, nested mesh-independence study, spherical-shell analytical verification \& standard dataset); \textbf{Li Han-Xi} (three-axis elliptic-integral loop operator, physical operator verification \& EFWA baseline EES reproduction); \textbf{Zhang Bo-Si-Jin} (magnetic dipole-ellipsoid hybrid model, SVD ill-conditioning mechanism \& OLS/Tikhonov/MOPSO regularization); \textbf{Chang Yu-Bo} (multi-scenario noise/extrapolation/sparse-track cross-evaluation benchmark \& 3D finite-element physical coil backcheck verification). All five authors jointly wrote and revised the manuscript.}
+\end{minipage}
+\end{center}

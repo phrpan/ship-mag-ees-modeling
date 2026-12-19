@@ -1,0 +1,137 @@
+% -*- coding: utf-8 -*-
+\raggedbottom
+\section{三维有限元正演基准与改进电性源消融实验}
+\label{sec:results}
+
+\subsection{铁磁潜艇三维薄壳约化场有限元正演与多维校核}
+\label{sec:forward_fem}
+
+\textbf{1) 约化磁标势方程、参数化艇体几何与 $600\text{ m}$ 空气域截断校核}。为构建独立于等效源基函数的高保真三维磁场真值基准，基于三维静磁有限元方法求解铁磁潜艇空间感应扰动磁场。在无传导电流的外部海水与空气域中，静磁场满足 $\nabla\times\bm{H}=0$ 与 $\nabla\cdot\bm{B}=0$。引入总磁标势分解 $\psi = \psi_{\mathrm{ext}} + \psi_{\mathrm{red}}$，采用无电流稳态约化标量磁位格式直接求解 $\nabla\cdot(\mu_0\mu_{\mathrm{r}}\nabla\psi_{\mathrm{red}})=0$，从数值源头避免由强背景地磁场与微弱总场大数相减导致的有效数字损失\cite{ref23}。潜艇几何由中心位于原点、半轴为 $(16,2.5,2.5)\text{ m}$ 的旋转椭球主耐压壳与位于背侧底角 $(-2,-0.8,2.2)\text{ m}$、尺寸 $(4.0,1.6,2.0)\text{ m}$（顶高 $+4.2\text{ m}$）的指挥台围壳构成；在全体铁磁船壳表面施加厚度 $d_s=0.05\text{ m}$、相对磁导率 $\mu_{\mathrm{r}}=700$ 的二维切向投影磁屏蔽薄壳边界条件：
+\begin{equation}
+  \bm{n}\cdot(\bm{B}_1 - \bm{B}_2) = -\nabla_t \cdot \left(d_s \mu_0 \mu_{\mathrm{r}} \bm{H}_t\right),
+  \label{eq:thin_shell_bc}
+\end{equation}
+其中 $\nabla_t$ 与 $\bm{H}_t$ 分别为船壳曲面切向散度算子与切向磁场强度。
+
+在静磁有限元正演中，若外部截断空气域过小，外表面磁绝缘边界（$\bm{n}\cdot\bm{B}_{\mathrm{red}}=0$）将迫使潜艇偶极回流磁通在近壁内闭合，在测量平面诱发虚假均匀镜像偏移场。为此，本文将外部截断域扩展至 $600\times 600\times 600\text{ m}$（$[-300,300]^3\text{ m}$，外边界距 $40\text{ m}$ 采样边缘逾 $9$ 倍艇长），并将零磁标势参考点置于远角 $(300,300,300)\text{ m}$。定量对比表明：相较于 $120\times 100\times 100\text{ m}$ 常规截断域，扩域至 $600\text{ m}$ 后工况 1 的 $B_z$ 五平面均值消除了 $+25.85\text{ nT}$ 的盒壁反射偏移，工况 2 与工况 3 的纵向分量 $B_x$ 分别消除了 $-113.28\text{ nT}$ 与 $-101.12\text{ nT}$ 的人工镜像伪影，严格恢复了自由空间偶极渐近衰减特性。
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \btabcap{潜艇三维薄壳正演模型三层嵌套网格无关性验证（工况 1）}{Mesh independence verification of the 3-zone nested mesh in submarine thin-shell forward FEM (Case 1).}{tab:fem_mesh}
+  \resizebox{\columnwidth}{!}{%
+  \setlength{\tabcolsep}{2.6pt}
+  \begin{tabular}{ccccccc}
+    \toprule
+    档位 & 船壳/核心 (m) & 自由度数 & 耗时 (s) & $|B_0|$ ($\mu$T) & 点差 (\%) & 面差 (\%) \\
+    \midrule
+    P6 & $1.00 / 9.0$ & $85,191$  & $2.77$  & $1.2227$ & ---    & ---    \\
+    P5 & $0.70 / 6.5$ & $147,175$ & $2.56$  & $1.2739$ & $4.35$ & $3.67$ \\
+    P4 & $0.55 / 5.0$ & $241,691$ & $3.70$  & $1.2505$ & $2.42$ & $3.09$ \\
+    P3 & $0.45 / 4.2$ & $361,578$ & $4.95$  & $1.2303$ & $2.15$ & $2.42$ \\
+    P2 & $0.40 / 3.5$ & $523,409$ & $7.31$  & $1.2444$ & $1.83$ & $1.88$ \\
+    \textbf{P1} & $\bm{0.35 / 3.0}$ & $\bm{748,001}$ & $\bm{10.38}$ & $\bm{1.2678}$ & $\bm{1.95}$ & $\bm{1.42}$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\textbf{2) 三层嵌套网格无关性验证与同心球壳解析校核}。为兼顾大域边界精度与近场薄壳高梯度分辨率，将空气域划分为测量核心区 $[-45,45]^2\times[-35,20]\text{ m}$、过渡区 $[-75,75]^3\text{ m}$ 与远场区 $[-300,300]^3\text{ m}$。表~\ref{tab:fem_mesh} 给出了从粗网格 P6（$8.5$ 万自由度）逐级加密至最细网格 P1（船壳单元上限 $0.35\text{ m}$、核心区 $3.0\text{ m}$，共 $748,001$ 自由度）的收敛过程：最细两档在 $(0,0,-15)\text{ m}$ 特征点模值变化率为 $1.95\%$，在 $z=-15\text{ m}$ 全平面 $1681$ 点三分量相对 $L_2$ 变化率低至 $1.42\%$（优于 $3\%$ 收敛判据），艇外特征点局部差分散度归一化均方根误差仅为 $0.67\%\sim 0.75\%$。进一步构建外半径 $R_s=2.0\text{ m}$、壳厚 $0.05\text{ m}$、$\mu_{\mathrm{r}}=700$ 的同心铁磁球壳模型与经典分离变量精确解析解\cite{ref18,ref20}逐点比对，在轴向与赤道方向 $r\in\{5,8,12\}\text{ m}$ 校验点上相对误差在 $r\ge 8\text{ m}$ 处仅为 $0.37\%\sim 1.88\%$，全点最大误差 $3.07\%$，证实了磁屏蔽薄壳有限元格式的准确性。
+
+\begin{table}[b]
+  \centering
+  \footnotesize
+  \btabcap{三种典型背景地磁场工况参数与正演扰动场峰值特征}{Three typical geomagnetic background cases and peak reduced-field characteristics from forward FEM.}{tab:geomag_cases}
+  \resizebox{\columnwidth}{!}{%
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular}{llccc}
+    \toprule
+    工况编号 & 地磁环境场景 & $\bm{B}_{\mathrm{ext}}$ ($\mu$T) & 峰值 $|\bm{B}|$ ($\mu$T) & 垂向非对称度 \\
+    \midrule
+    工况 1 & 极地纯垂直场 & $[0,\; 0,\; -50.0]$      & $3.126$ & $20.27\%$ \\
+    工况 2 & 低纬斜交场   & $[28.0,\; 0,\; -23.0]$   & $5.552$ & $14.81\%$ \\
+    工况 3 & 三轴斜航向场 & $[25.0,\; 15.0,\; -35.0]$ & $5.462$ & $23.67\%$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+基于最细 P1 网格对表~\ref{tab:geomag_cases} 所列三种典型地磁背景工况进行参数化正演，提取五个水平高度面（主建模面 $z=-15\text{ m}$ 及四个外推检验面 $z\in\{-10,-20,-30,+15\}\text{ m}$，网格范围 $x,y\in[-40,40]\text{ m}$、步长 $2\text{ m}$，每面 $41\times 41=1681$ 点）的纯扰动磁感应强度 $\mu_0\bm{H}_{\mathrm{red}}$。图~\ref{fig:fem_forward} 展示了工况 1 与工况 2 在主建模面上的扰动场分布及艇壳切向磁通集中效应：纯垂直磁化下水平场由艇腹向四周辐射发散，而低纬斜交磁化下纵向高导磁长轴聚磁效应显著增强，且背侧指挥台围壳引起上下对称面 $z=\pm 15\text{ m}$ 产生 $14.81\%\sim 23.67\%$ 的显著非对称畸变。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.71\textwidth]{../results/figures/exp2_improved/fig1_vpees_3d_hull_and_coils.pdf}
+  \bfigcap{潜艇三维椭球主壳$+$指挥台围壳几何包络及 $\mathrm{M0}$ 基准模型与本文 $\mathrm{M3}$（VP-EES）反演空间载流圆环阵列分布对比}{Comparison of 3D spatial current-carrying loop distributions between baseline $\mathrm{M0}$ (fixed $R\equiv 2.5\text{ m}$, $z=0$, protruding outside bow/stern hull) and proposed $\mathrm{M3}$ VP-EES (hull-conforming variable radii and vertical sail offset).}{fig:vpees_hull_coils}
+\end{figure*}
+
+\subsection{基准电性源迭代复现与改进型 VP-EES 四级消融分析}
+\label{sec:ablation_results}
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \btabcap{改进型 VP-EES（$\mathrm{M3}$）在工况 1 下反演所得 $5$ 环物理线圈参数}{Physical coil parameters of the 5-loop array inverted by improved VP-EES ($\mathrm{M3}$) under Case 1 ($z=-15\text{ m}$, $\mathrm{RE}=0.88\%$, $\kappa_2=22.11$).}{tab:vpees_coils_case1}
+  \resizebox{\columnwidth}{!}{%
+  \setlength{\tabcolsep}{3.6pt}
+  \begin{tabular}{cccccc}
+    \toprule
+    环号 $j$ & 法向轴 & 轴向 $u_j$ (m) & 垂向 $w_j$ (m) & 半径 $R_j$ (m) & 电流 $I_j$ (A) \\
+    \midrule
+    $1$ & $X$ & $-4.304$  & $-0.310$ & $1.992$ & $-24.21$   \\
+    $2$ & $Z$ & $-11.503$ & $+0.569$ & $1.046$ & $-1682.60$ \\
+    $3$ & $Z$ & $-4.041$  & $-0.144$ & $1.823$ & $-1080.55$ \\
+    $4$ & $Z$ & $+3.833$  & $-0.252$ & $1.922$ & $-952.26$  \\
+    $5$ & $Z$ & $+11.253$ & $+0.882$ & $0.784$ & $-3470.81$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table*}[t]
+  \centering
+  \footnotesize
+  \btabcap{改进型电性等效源（VP-EES）四级递进消融实验（$\mathrm{M0}\to\mathrm{M1}\to\mathrm{M2}\to\mathrm{M3}$）全工况定量对比总表}{Quantitative comparison of the four-level progressive ablation study ($\mathrm{M0}\to\mathrm{M1}\to\mathrm{M2}\to\mathrm{M3}$) across three geomagnetic cases.}{tab:ablation}
+  \resizebox{\textwidth}{!}{%
+  \setlength{\tabcolsep}{3.8pt}
+  \begin{tabular}{llccccccccc}
+    \toprule
+    工况 (拓扑, $N$) & 消融层级配置 & 耗时 (s) & 加速比 & 条件数 $\kappa_2(\bm{A})$ & 适应度 $F$ & $-15\text{ m}$ (训) & $-10\text{ m}$ (近) & $-20\text{ m}$ (远) & $-30\text{ m}$ (深) & $+15\text{ m}$ (上空) \\
+    \midrule
+    \multirow{4}{*}{\shortstack[l]{工况 1 极地垂直场\\(\texttt{XZZZZ}, $N=5$)}}
+      & $\mathrm{M0}$：原论文内层 EFWA 基准 & $156.206$ & $1.0\times$   & $9.33$  & $262.8$ & $1.21\%$ & $3.38\%$ & $0.87\%$ & $0.75\%$ & $18.62\%$ \\
+      & $\mathrm{M1}$：仅引入 VP 闭式消元   & $0.713$   & $\bm{219.0\times}$ & $8.26$  & $205.8$ & $1.08\%$ & $2.95\%$ & $0.76\%$ & $0.64\%$ & $18.48\%$ \\
+      & $\mathrm{M2}$：VP $+$ 连续变半径 $R_{\mathrm{hull}}(u)$ & $2.461$   & $63.5\times$  & $44.71$ & $192.2$ & $1.04\%$ & $3.08\%$ & $0.80\%$ & $0.77\%$ & $18.48\%$ \\
+      & $\bm{\mathrm{M3}}$\textbf{：完整 VP-EES ($+$围壳偏置)} & $\bm{2.417}$ & $\bm{64.6\times}$ & $\bm{22.11}$ & $\bm{138.1}$ & $\bm{0.88\%}$ & $\bm{2.62\%}$ & $\bm{0.62\%}$ & $\bm{0.47\%}$ & $21.95\%$ \\
+    \midrule
+    \multirow{4}{*}{\shortstack[l]{工况 2 低纬斜交场\\(\texttt{XXXXZZZ}, $N=7$)}}
+      & $\mathrm{M0}$：原论文内层 EFWA 基准 & $165.751$ & $1.0\times$   & $18.24$ & $822.0$ & $0.87\%$ & $5.00\%$ & $0.59\%$ & $0.53\%$ & $7.92\%$ \\
+      & $\mathrm{M1}$：仅引入 VP 闭式消元   & $0.926$   & $\bm{179.0\times}$ & $19.99$ & $619.1$ & $0.75\%$ & $5.07\%$ & $0.45\%$ & $0.35\%$ & $4.75\%$ \\
+      & $\mathrm{M2}$：VP $+$ 连续变半径 $R_{\mathrm{hull}}(u)$ & $3.900$   & $42.5\times$  & $49.33$ & $463.4$ & $0.65\%$ & $3.28\%$ & $0.43\%$ & $0.33\%$ & $3.36\%$ \\
+      & $\bm{\mathrm{M3}}$\textbf{：完整 VP-EES ($+$围壳偏置)} & $\bm{3.923}$ & $\bm{42.2\times}$ & $\bm{44.35}$ & $\bm{433.6}$ & $\bm{0.63\%}$ & $\bm{2.88\%}$ & $\bm{0.42\%}$ & $\bm{0.33\%}$ & $\bm{2.54\%}$ \\
+    \midrule
+    \multirow{4}{*}{\shortstack[l]{工况 3 三轴斜航场\\(\texttt{XXXYYZZZ}, $N=8$)}}
+      & $\mathrm{M0}$：原论文内层 EFWA 基准 & $167.494$ & $1.0\times$   & $21.28$ & $10746.3$ & $3.39\%$ & $17.06\%$ & $1.49\%$ & $0.93\%$ & $14.45\%$ \\
+      & $\mathrm{M1}$：仅引入 VP 闭式消元   & $0.886$   & $\bm{189.0\times}$ & $10.10$ & $2306.5$  & $1.57\%$ & $11.24\%$ & $0.65\%$ & $0.41\%$ & $\bm{8.76\%}$ \\
+      & $\mathrm{M2}$：VP $+$ 连续变半径 $R_{\mathrm{hull}}(u)$ & $4.800$   & $34.9\times$  & $55.83$ & $1641.0$  & $1.32\%$ & $5.62\%$  & $0.88\%$ & $0.94\%$ & $19.28\%$ \\
+      & $\bm{\mathrm{M3}}$\textbf{：完整 VP-EES ($+$围壳偏置)} & $\bm{4.666}$ & $\bm{35.9\times}$ & $\bm{26.13}$ & $\bm{893.3}$ & $\bm{0.98\%}$ & $\bm{4.32\%}$ & $\bm{0.55\%}$ & $\bm{0.38\%}$ & $23.25\%$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.82\textwidth]{../results/figures/exp2_improved/fig2_ablation_convergence_and_speedup.pdf}
+  \bfigcap{VP-EES 四级消融收敛轨迹、计算耗时百倍加速比与核矩阵归一化奇异值良态衰减谱}{Convergence trajectories versus wall-clock time, speedup ratios across three cases, and normalized singular-value spectra in the four-level ablation study.}{fig:ablation_conv}
+\end{figure*}
+
+\textbf{1) 基准 EFWA 逐代演化复现}。在定半径 $R_0=2.5\text{ m}$ 与中轴 $1\text{ m}$ 整数网格约束下对主建模面 $z=-15\text{ m}$ 执行 $8$ 代基准分级演化，工况 1 的收敛轨迹清晰验证了文献\cite{ref17}“由简入繁”的良态演化机理：第 $1$ 代原点三正交环（\texttt{XYZ}）适应度为 $F=1.028\times 10^5$（$\mathrm{RE}=24.03\%$）；第 $2$ 代增补 $Z$ 环后降至 $10.73\%$；第 $3$ 代自动识别并剔除横向零贡献 $Y$ 环（$\mathrm{RE}=7.62\%$）；第 $4$ 代五环构型突破 $5\%$ 工程阈值达 $3.47\%$；至第 $8$ 代八环构型收敛至 $\mathrm{RE}=1.03\%$（$F=190.48$）。在工况 2 与工况 3 下，第 $8$ 代基准模型建模面相对误差分别达到 $1.16\%$ 与 $2.11\%$，均优于文献\cite{ref17}报道的 $5\%$ 工程基准。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.68\textwidth]{../results/figures/exp2_improved/fig4_spatial_field_and_residual_maps.png}
+  \bfigcap{$z=-15\text{ m}$ 三维扰动磁场矢量重构效果、龙骨测线三分量对比及 $z=+15\text{ m}$ 统一色标残差分布（工况 1）}{3D vector field reconstruction, keel component profiles at $z=-15\text{ m}$, and unified-colorbar residual maps at $z=+15\text{ m}$ (Case 1).}{fig:ablation_field}
+\end{figure*}
+
+\textbf{2) 四级递进消融实验（$\mathrm{M0}\to\mathrm{M1}\to\mathrm{M2}\to\mathrm{M3}$）机理剖析}。为严格剥离各项创新机制的独立贡献，在固定相同圆环朝向拓扑（工况 1：\texttt{XZZZZ}, $N=5$；工况 2：\texttt{XXXXZZZ}, $N=7$；工况 3：\texttt{XXXYYZZZ}, $N=8$）与相同外层种群预算（$N_{\mathrm{fw}}=14, G_{\max}=65$）条件下，开展四级控制变量消融实验，结果列于表~\ref{tab:vpees_coils_case1}、表~\ref{tab:ablation} 及图~\ref{fig:vpees_hull_coils}—\ref{fig:ablation_field}：
+\begin{enumerate}[label=\arabic*), leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{变投影解析消元的百倍提速与去随机停滞效应（$\mathrm{M0}\to\mathrm{M1}$）}：仅将内层 $60$ 代随机 EFWA 搜电流替换为式~\eqref{eq:vp_closed}变投影闭式投影（几何仍锁定为 $R=2.5\text{ m}$ 与 $1\text{ m}$ 整数网格），单次反演总耗时即从 $156.2\sim 167.5\text{ s}$ 骤降至 $0.71\sim 0.93\text{ s}$，\textbf{实测加速比高达 $179.0\sim 219.0$ 倍}（图~\ref{fig:ablation_conv}(a)(b)）；同时由于彻底消除了多维电流子空间的随机早熟误差，工况 3 八环耦合场景下的适应度 $F$ 直接由 $10746.3$ 降至 $2306.5$，训练面误差由 $3.39\%$ 减半至 $1.57\%$；
+  \item \textbf{三维流线变半径包络对首尾越界伪影的物理修正（$\mathrm{M1}\to\mathrm{M2}$）}：如图~\ref{fig:vpees_hull_coils}(a) 所示，$\mathrm{M0}$ 与 $\mathrm{M1}$ 在首尾 $|u|>11\text{ m}$ 处的 $2.5\text{ m}$ 定半径圆环严重刺出椭球耐压壳边界，导致向近场浅层 $z=-10\text{ m}$ 延拓时产生显著的高阶多极伪影（工况 2 与工况 3 近场误差达 $5.07\%$ 与 $11.24\%$）。引入连续轴向坐标与椭球流线变半径包络 $R_{\mathrm{hull}}(u)$ 后（$\mathrm{M2}$），首尾圆环自动随艇壳锥度收缩，工况 2 与工况 3 在 $z=-10\text{ m}$ 的近场外推误差分别大幅下降至 $3.28\%$ 与 $5.62\%$；
+  \item \textbf{指挥台围壳垂向偏置与条件数软约束的协同突破（$\mathrm{M2}\to\mathrm{M3}$）}：进一步开放非对称垂向偏置窗口 $[w_{\min},w_{\max}]$ 后（图~\ref{fig:vpees_hull_coils}(b)—(d) 及表~\ref{tab:vpees_coils_case1}），全部等效圆环 $100\%$ 严格包容于主耐压壳与围壳耦合纵截面内，且在围壳区（如工况 3 中 $u=-1.95\text{ m}$ 处 $X$ 向圆环自动抬升至 $w=+2.03\text{ m}$）自发捕获背侧铁磁凸起磁矩。三工况主建模面相对误差全部突破 $1\%$ 关口（分别为 $0.88\%$、$0.63\%$ 与 $0.98\%$），图~\ref{fig:ablation_field} 所示三维矢量重构场与龙骨三分量曲线同有限元真值几乎完全重合；水下四个深度平面的三工况平均相对误差按 $\mathrm{M0}(3.01\%)\to\mathrm{M1}(2.16\%)\to\mathrm{M2}(1.60\%)\to\mathrm{M3}(1.26\%)$ 单调递减；在最具代表性的低纬斜交航行工况 2 下，艇体正上方 $z=+15\text{ m}$ 航空磁探面的外推误差由 $\mathrm{M0}$ 的 $7.92\%$ 经 $\mathrm{M2}$ 的 $3.36\%$ 进一步压低至 $\bm{2.54\%}$；同时对数铰链条件数软约束将核矩阵条件数严格锁定在 $\kappa_2(\bm{A})\in[22.11, 44.35]$ 的良态区间（图~\ref{fig:ablation_conv}(c)），总耗时仍较 $\mathrm{M0}$ 快 $35.9\sim 64.6$ 倍。
+\end{enumerate}

@@ -1,0 +1,96 @@
+% -*- coding: utf-8 -*-
+\section{分级群智能优化与反演求解策略}
+\label{sec:method}
+
+\subsection{变投影闭式电流消元与条件数软约束}
+\label{sec:vpees_varpro}
+
+设在主建模面上采集 $M$ 个测点的三分量扰动场堆叠向量为 $\bm{b}_{\mathrm{meas}} = [\bm{B}_{x,\mathrm{meas}}^{\mathsf{T}}, \bm{B}_{y,\mathrm{meas}}^{\mathsf{T}}, \bm{B}_{z,\mathrm{meas}}^{\mathsf{T}}]^{\mathsf{T}} \in \mathbb{R}^{3M}$。与文献\cite{ref17}保持一致，定义加权平方和适应度函数 $F$、观测相对残差 $\mathrm{RRE}$ 以及相对于无噪参考真值场 $\bm{b}_{\mathrm{true}}$ 的真实相对误差 $\mathrm{RE}$：
+\begin{align}
+  F(\bm{\theta},\bm{Q}) &= \alpha \left\|\bm{A}(\bm{\theta})\bm{Q} - \bm{b}_{\mathrm{meas}}\right\|_2^2 \quad (\alpha = 10^{16}), \label{eq:fitness_F}\\
+  \mathrm{RRE} &= \frac{\|\bm{A}(\bm{\theta})\bm{Q} - \bm{b}_{\mathrm{meas}}\|_2}{\|\bm{b}_{\mathrm{meas}}\|_2},\;
+  \mathrm{RE} = \frac{\|\bm{A}(\bm{\theta})\bm{Q} - \bm{b}_{\mathrm{true}}\|_2}{\|\bm{b}_{\mathrm{true}}\|_2}. \label{eq:rre_re}
+\end{align}
+
+考察电性等效源联合反演问题 $\min_{\bm{\theta},\bm{Q}} \|\bm{A}(\bm{\theta})\bm{Q}-\bm{b}_{\mathrm{meas}}\|_2^2$：该问题属于可分离非线性最小二乘（Separable Nonlinear Least-Squares）问题\cite{ref19}——目标泛函仅非线性依赖于低维几何参数 $\bm{\theta}\in\mathbb{R}^{3N}$，而对电流向量 $\bm{Q}\in\mathbb{R}^N$ 完全线性。基准方法\cite{ref17}对每一个候选几何位置均调用随机烟花算法在连续电流空间迭代搜索 $\bm{Q}$，不仅单次位置评估需耗费数千次矩阵乘法，且难以精确收敛至线性子空间全局极小点。根据 Golub-Pereyra 变投影定理\cite{ref19}，对任意给定几何参数 $\bm{\theta}$，引入随核矩阵能量尺度自适应缩放的微量岭阻尼因子 $\lambda(\bm{\theta}) = \lambda_0 \|\bm{A}(\bm{\theta})^{\mathsf{T}}\bm{A}(\bm{\theta})\|_F$（取 $\lambda_0 = 10^{-8}$），对 $\bm{A}(\bm{\theta})$ 作经济型奇异值分解 $\bm{A}(\bm{\theta}) = \bm{U}\bm{\Sigma}\bm{V}^{\mathsf{T}}$（奇异值 $\sigma_1 \ge \dots \ge \sigma_N \ge 0$），可一步解析求得条件全局最优电流向量 $\bm{Q}^*(\bm{\theta})$：
+\begin{align}
+  \bm{Q}^*(\bm{\theta}) &= \left(\bm{A}(\bm{\theta})^{\mathsf{T}}\bm{A}(\bm{\theta}) + \lambda(\bm{\theta})\bm{I}_N\right)^{-1}\bm{A}(\bm{\theta})^{\mathsf{T}}\bm{b}_{\mathrm{meas}} \nonumber\\
+  &= \bm{V}\diag\!\left(\frac{\sigma_1}{\sigma_1^2+\lambda(\bm{\theta})},\dots,\frac{\sigma_N}{\sigma_N^2+\lambda(\bm{\theta})}\right)\bm{U}^{\mathsf{T}}\bm{b}_{\mathrm{meas}}. \label{eq:vp_closed}
+\end{align}
+由于等效圆环数 $N\le 8 \ll 3M=5043$，单次经济型 SVD 消元耗时不足 $0.2\text{ ms}$。将式~\eqref{eq:vp_closed}回代消去线性电流变量 $\bm{Q}$，并针对连续实数域寻优中可能出现的“同向双环过度逼近引发正负大电流对冲病态”风险，引入基于谱条件数 $\kappa_2(\bm{A})=\sigma_1/\max(\sigma_N,\epsilon)$ 的对数铰链（Log-Hinge）软惩罚项，构建降维变投影目标泛函：
+\begin{equation}
+  \begin{aligned}
+    J_{\mathrm{VP}}(\bm{\theta}) &= \frac{\|\bm{A}(\bm{\theta})\bm{Q}^*(\bm{\theta}) - \bm{b}_{\mathrm{meas}}\|_2^2}{\|\bm{b}_{\mathrm{meas}}\|_2^2} \\
+    &\quad + \beta_{\kappa}\left[\max\!\left(0,\, \ln\frac{\kappa_2(\bm{A}(\bm{\theta}))}{\kappa_{\mathrm{th}}}\right)\right]^2,
+  \end{aligned}
+  \label{eq:vp_obj}
+\end{equation}
+其中免罚良态阈值取 $\kappa_{\mathrm{th}}=50$，软惩罚权重取 $\beta_\kappa=10^{-3}$。当候选构型良态（$\kappa_2 \le 50$）时惩罚项精确为零，不引入任何正则化偏差；一旦两同向圆环过度靠近使 $\kappa_2 > 50$，平滑平方对数惩罚梯度自动排斥退化重叠布局。
+
+\begin{figure}[!t]
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tikzpicture}[
+    font=\scriptsize\sffamily,
+    >=Stealth,
+    nd/.style={draw=apsgray!85, rounded corners=2pt, line width=0.55pt, align=center, inner sep=2.8pt, minimum height=13.5pt},
+    st/.style={nd, fill=apsblue!10, draw=apsblue!80, text=apsblue!95!black},
+    vp/.style={nd, fill=apsred!10, draw=apsred!80, text=apsred!90!black},
+    gn/.style={nd, fill=apsteal!10, draw=apsteal!80, text=apsteal!90!black},
+    ar/.style={->, line width=0.65pt, draw=apsgray!90}
+  ]
+    \node[st, minimum width=6.05cm] (in) at (-0.22, 3.55)
+      {\textbf{输入：}主建模面扰动场观测 $\bm{B}_{\mathrm{meas}}\in\mathbb{R}^{M\times 3}$ 与艇体包络 $(a,R_0,H_{\mathrm{sail}})$};
+
+    \node[gn, minimum width=6.05cm] (topo) at (-0.22, 2.74)
+      {\textbf{阶段 I：变投影毫秒级残差探针自动拓扑定阶}\\[-1pt]
+       {\tiny 奇偶对称零贡献轴剪枝 $\to$ 切比雪夫节点贪心增补最强降残差朝向环 ($N\le 8$)}};
+
+    \node[st, minimum width=6.05cm] (init) at (-0.22, 1.86)
+      {\textbf{阶段 II：外层连续增强烟花种群初始化} $\bm{\Theta}^{(0)}=\{\bm{\theta}_1,\dots,\bm{\theta}_{N_{\mathrm{fw}}}\}\subset[0,1]^{3N}$\\[-1pt]
+       {\tiny 仿射可行域解码：$u_j\in[-a,a] \to w_j\in[w_{\min},w_{\max}] \to R_j\in[R_{\min},R_{\mathrm{env}}(u_j,w_j)]$}};
+
+    \node[vp, minimum width=6.05cm] (inner) at (-0.22, 0.88)
+      {\textbf{内层变投影闭式电流消元与软约束评估}\\[-1pt]
+       {\tiny 椭圆积分组装 $\bm{A}(\bm{\theta})\xrightarrow{\text{SVD}}\bm{Q}^*(\bm{\theta})=\bm{V}\diag(\frac{\sigma_k}{\sigma_k^2+\lambda})\bm{U}^{\mathsf{T}}\bm{b}_{\mathrm{meas}}\to$ 计算 $J_{\mathrm{VP}}(\bm{\theta})$}};
+
+    \node[st, minimum width=4.15cm] (fwa) at (-1.17, -0.10)
+      {自适应爆炸振幅 $A_i^{(g)}$ $+$ 火花截断 $S_i$\\[-1pt]
+       {\tiny 同轴坐标升序消歧 $+$ 高斯变异 $+$ 精英锦标赛}};
+
+    \node[nd, diamond, aspect=2.05, fill=apsorange!12, draw=apsorange!85, inner sep=1.2pt] (chk) at (2.02, -0.10)
+      {\tiny $g < G_{\max}$?};
+
+    \node[gn, minimum width=6.05cm] (out) at (-0.22, -1.00)
+      {\textbf{输出：}全局最优圆环几何与电流参数 $\{\bm{\theta}^*,\,\bm{Q}^*(\bm{\theta}^*)\}$};
+
+    \draw[ar] (in) -- (topo);
+    \draw[ar] (topo) -- (init);
+    \draw[ar] (init) -- (inner);
+    \draw[ar] (inner.south) ++(-0.95,0) -- (fwa.north);
+    \draw[ar] (fwa.east) -- (chk.west);
+    \draw[ar] (chk.east) -- ++(0.58,0) node[above, font=\tiny, text=apsorange!90!black]{是} |- (inner.east);
+    \draw[ar] (chk.south) |- node[pos=0.25, right, font=\tiny, text=apsteal!90!black]{否} ([yshift=0.18cm]out.north) -- (out.north);
+  \end{tikzpicture}}
+  \bfigcap{改进型变投影电性等效源（VP-EES）双层解析-群智能混合求解算法流程}{Algorithmic workflow of the proposed bi-level analytical-swarm hybrid solver (VP-EES).}{fig:vpees_flow}
+\end{figure}
+
+\subsection{双层解析-群智能混合求解与基准演化策略}
+\label{sec:vpees_efwa}
+
+在增强型烟花算法（EFWA）\cite{ref17,ref22}框架中，设第 $g$ 代包含 $N_{\mathrm{fw}}$ 个烟花个体 $\{\bm{X}_i\}_{i=1}^{N_{\mathrm{fw}}}$，各烟花的爆炸半径 $A_i$ 与爆炸火花数目 $S_i$ 按适应度互补分配：最优个体赋予极小爆炸半径与最多火花以执行局部精细开发，较差个体赋予大爆炸半径以维持全局探索，并辅以动态衰减高斯变异算子与“精英保留$+$两两锦标赛”下一代选择机制。
+
+\textbf{1) 基准电性源离散分级演化策略}。在复现文献\cite{ref17}基准方法时，圆环半径固定为 $R_0=2.5\text{ m}$，圆心约束于中轴整数网格 $x\in\{-16,-15,\dots,16\}\text{ m}$（$y=z=0$），共构成 $3\times 33=99$ 列静态候选基矩阵 $\bm{A}_{\mathrm{bank}}\in\mathbb{R}^{3M\times 99}$。模型从第 $1$ 代原点处 $(X,Y,Z)$ 三正交环起步，按“坐标轮扫单环位置 $\to$ 内层 EFWA 迭代搜索电流（引入随迭代轮次二次衰减的动态最小爆炸幅度以克服后期收敛停滞，并利用增广矩阵正交 QR 分解 $[\bm{Q}_R,\bm{R}_R]=\mathrm{qr}([\bm{A}_{\mathrm{bank}},\bm{b}_{\mathrm{meas}}],0)$ 保范数等价压缩矩阵行数以加速估值）$\to$ 剔除贡献低于最强环 $1\%$ 的弱环并按残差最大相关准则增补新环”逐代演化。
+
+\textbf{2) 改进型 VP-EES 连续双层混合求解策略}。如图~\ref{fig:vpees_flow} 所示，VP-EES 将求解解耦为两个有机阶段。阶段 I（自动拓扑定阶）：当未预设圆环朝向序列时，利用式~\eqref{eq:vp_closed}毫秒级变投影探针先自动剪枝单轴能量解释率低于 $0.1\%$ 的奇偶对称零贡献朝向（如地磁场无横向分量时关于 $y=0$ 奇对称消失的 $Y$ 向环），再从活跃基础轴起步按切比雪夫内部对称节点贪心增补使变投影残差降幅最大的朝向圆环（上限 $N_{\max}=8$，满 $5$ 环后若单环相对残差改善率 $<1.5\%$ 则自动早停以防过拟合），全过程耗时不足 $0.03\text{ s}$。阶段 II（外层连续几何寻优）：采用连续增强烟花算法（种群规模 $N_{\mathrm{fw}}=12\sim 14$，火花预算 $M_{\mathrm{sp}}=32\sim 36$，高斯变异数 $N_{\mathrm{gauss}}=6$，最大代数 $G_{\max}=55\sim 65$）在 $[0,1]^{3N}$ 超立方体内搜索连续几何编码，并在每代种群内对同朝向圆环按轴向坐标 $u_j$ 自动升序重排以消除置换对称多峰冗余。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.91\textwidth]{figs/fig_fem_forward.png}
+  \bfigcap{铁磁潜艇三维薄壳约化场有限元正演典型空间扰动磁场分布与船壳切向磁通集中特征}{Typical spatial magnetic anomaly distributions at $z=-15\text{ m}$ under Cases 1--2 and hull-surface tangential flux concentration from 3D thin-shell reduced-field forward FEM.}{fig:fem_forward}
+\end{figure*}
+
+\subsection{Tikhonov L 曲线选参与 MOPSO 多目标求解策略}
+\label{sec:mag_solvers}
+
+针对式~\eqref{eq:mag_sys}磁性混合源线性反演系统的不适定性，本文对比三种代表性求解策略：1) 普通最小二乘（OLS），直接由伪逆式~\eqref{eq:ols_svd}求解无正则化磁矩；2) Tikhonov 正则化，最小化 $\|\bm{F}_m\bm{m}-\bm{b}_{\mathrm{meas}}\|_2^2 + \lambda^2\|\bm{m}\|_2^2$，引入谱滤波因子 $f_i = \sigma_i^2/(\sigma_i^2+\lambda^2)$ 压制小奇异值噪声增益，在 $[\sigma_{\min},\sigma_{\max}]$ 对数网格上利用双对数 L 曲线（$\xi(\lambda)=\ln\|\bm{F}_m\hat{\bm{m}}_\lambda-\bm{b}_{\mathrm{meas}}\|_2$ 对 $\eta(\lambda)=\ln\|\hat{\bm{m}}_\lambda\|_2$）的一、二阶解析导数自动定位正曲率极大值拐点 $\lambda^*$\cite{ref21}；3) 多目标粒子群算法（MOPSO）\cite{ref12}，采用混合维粒子编码同时优化偶极子数量 $N_d\in[3,9]$ 与非均匀轴向坐标 $u_{d,j}\in[-12.8,12.8]\text{ m}$，联合最小化拟合残差与对数条件数 $\bm{f}(\bm{u}_d) = [\mathrm{RRE}(\bm{u}_d),\, \log_{10}\kappa_2(\bm{F}_m(\bm{u}_d))]$，在容量为 $48$ 的拥挤度非支配 Pareto 档案中选取 $\mathrm{RRE}\le 1.15\,\mathrm{RRE}_{\min}$ 精度容差带内条件数最低的稳健布局。

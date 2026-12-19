@@ -1,9 +1,10 @@
 function summary = run_exp1_baseline(source,opts)
-% smoke 快速自检，proxy 三工况联调，formal 正式数据。每次新建结果目录。
+%RUN_EXP1_BASELINE 运行增强型烟花算法(EFWA)基准电性等效源建模复现实验。
+%   source='smoke' 快速单工况自检；source='formal' 执行全部三工况完整复现。
 if nargin==0
     source = 'smoke';
 end
-source = validatestring(source,{'smoke','proxy','formal'});
+source = validatestring(source,{'smoke','formal'});
 if nargin < 2 || isempty(opts)
     opts = struct();
 end
@@ -14,15 +15,12 @@ restore = onCleanup(@() path(oldPath));
 addpath(fullfile(root,'src','common'),here);
 test_common_operators();
 cases = 1:3;
-folder = fullfile(root,'comsol','forward_submarine','proxy_exports');
-prefix = 'proxy_';
+folder = fullfile(root,'data');
+prefix = '';
 if strcmp(source,'smoke')
     cases = 1;
     opts.iterations = 3;
     opts.generations = 2;
-elseif strcmp(source,'formal')
-    folder = fullfile(root,'data');
-    prefix = '';
 end
 for k = cases
     file = fullfile(folder,sprintf('%ssub_case%d_z-15.csv',prefix,k));
@@ -69,7 +67,7 @@ end
 summary = array2table(rows,'VariableNames',{'case_id','best_generation','RE_percent','seconds'});
 writetable(summary,fullfile(out,'summary.csv'));
 disp(summary)
-% 所有工况校验成功后才输出正式交接文件。
+% 所有工况校验成功后同步更新 results/ 归档模型与图表。
 if strcmp(source,'formal')
     modelDir = fullfile(root,'results','models');
     figDir = fullfile(root,'results','figures','exp1_baseline');

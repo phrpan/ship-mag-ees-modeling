@@ -4,7 +4,7 @@ function axes_str = vpees_auto_topology(pts_xyz, B_meas, hull_cfg, max_loops)
 %   axes_str = vpees_auto_topology(pts_xyz, B_meas, hull_cfg, max_loops)
 %
 %   功能描述：
-%       当外部调用方（如组员 4 横向盲测台）调用 train_improved_vpees(pts_xyz, B_meas, struct())
+%       当外部调用方调用 train_improved_vpees(pts_xyz, B_meas, struct())
 %       未显式指定圆环朝向序列时，延续陈功轩(2026)第 3.2 节“由简入繁迭代建模”思想，
 %       借助 VP 毫秒级闭式电流评估在 < 0.05 s 内自动完成：
 %       1. 第一代 (X, Y, Z) 主特征探针检测与奇偶对称零贡献轴自动剪枝（如 By 对称时自动剔除 Y 环）；

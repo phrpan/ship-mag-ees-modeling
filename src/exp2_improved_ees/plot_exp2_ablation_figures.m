@@ -3,7 +3,7 @@ function fig_paths = plot_exp2_ablation_figures(ablation_summary, figs_dir)
 %
 %   fig_paths = plot_exp2_ablation_figures(ablation_summary, figs_dir)
 %
-%   严格遵守《五人团队分工与Agent辅助开发指南.md》第 4.2 节全文统一作图规范：
+%   遵循学术期刊全文统一出版级作图规范：
 %       - 白色背景 ('Color', 'w')，全局字号 >= 11 pt，统一数学符号体系；
 %       - 每张图同步输出矢量图 .pdf (无限放大不失真) 与 300 dpi 高清位图 .png。
 %

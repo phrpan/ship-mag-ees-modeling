@@ -1,0 +1,127 @@
+% -*- coding: utf-8 -*-
+\section{多维工程工况横向对比与物理线圈回代验证}
+\label{sec:eval_backcheck}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figs/fig_mag_ill_2x2.pdf}
+  \bfigcap{传统磁性混合源奇异值坍塌谱、$\pm 1\text{ nT}$ 微噪下 OLS 磁矩范数爆炸及 Tikhonov L 曲线与 MOPSO Pareto 前沿抑制特征（工况 1）}{Singular-value spectrum collapse, OLS noisy moment norm explosion, Tikhonov L-curve corner selection, and MOPSO accuracy-conditioning Pareto front (Case 1).}{fig:mag_ill_pareto}
+\end{figure*}
+
+\subsection{传统磁性混合源奇异值病态演化与正则化抑制}
+\label{sec:mag_results}
+
+为从数值机理上定量揭示传统磁性等效源的反演瓶颈，在工况 1 主建模面叠加 $\pm 1\text{ nT}$ 微弱均匀测量噪声后，将艇体中轴线均匀排布的点磁偶极子数 $N_d$ 从 $3$ 扫描至 $25$（含旋转椭球共 $12\sim 78$ 个未知磁矩分量），并以未参与训练的近场面 $z=-10\text{ m}$ 作为独立泛化检验面，扫描结果列于表~\ref{tab:mag_ill} 与图~\ref{fig:mag_ill_pareto}。
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \btabcap{磁性混合源偶极子加密过程中条件数爆炸与 $\pm 1\text{ nT}$ 微噪下 OLS 过拟合崩溃对比（工况 1）}{Condition-number explosion and OLS overfitting collapse under $\pm 1\text{ nT}$ noise as dipole count $N_d$ increases (Case 1).}{tab:mag_ill}
+  \resizebox{\columnwidth}{!}{%
+  \setlength{\tabcolsep}{2.4pt}
+  \begin{tabular}{cccccc}
+    \toprule
+    $N_d$ & $\kappa_2(\bm{F}_m)$ & OLS 训 & OLS $\|\hat{\bm{m}}\|_2$ ($\text{A}\!\cdot\!\text{m}^2$) & OLS $-10\text{m}$ & Tikh.\ $-10\text{m}$ \\
+    \midrule
+    $3$  & $8.99\times 10^{1}$  & $1.31\%$ & $3.25\times 10^{4}$  & $2.26\%$   & $2.27\%$ \\
+    $5$  & $4.78\times 10^{3}$  & $1.27\%$ & $1.75\times 10^{4}$  & $2.28\%$   & $2.30\%$ \\
+    $8$  & $4.52\times 10^{4}$  & $1.21\%$ & $8.93\times 10^{5}$  & $3.35\%$   & $2.16\%$ \\
+    $12$ & $1.03\times 10^{6}$  & $1.18\%$ & $1.06\times 10^{7}$  & $11.29\%$  & $2.16\%$ \\
+    $16$ & $2.20\times 10^{8}$  & $1.15\%$ & $5.83\times 10^{8}$  & $33.42\%$  & $2.17\%$ \\
+    $20$ & $5.34\times 10^{10}$ & $1.11\%$ & $9.45\times 10^{10}$ & $290.87\%$ & $2.19\%$ \\
+    $22$ & $8.46\times 10^{11}$ & $1.11\%$ & $3.37\times 10^{12}$ & $\bm{469.57\%}$ & $\bm{2.19\%}$ \\
+    $25$ & $\infty$ (秩 $69$)   & $1.11\%$ & $5.02\times 10^{11}$ & $307.28\%$ & $2.20\%$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{table*}[t]
+  \centering
+  \footnotesize
+  \btabcap{五种等效源模型在三大工程极限工况（强噪干扰、四平面双向外推、消磁站三航迹稀疏采样）下的横向对比汇总表（相对误差单位：$\%$）}{Comprehensive cross-evaluation of five equivalent source models across three engineering scenarios: A ($10\text{ nT}$ peak noise, 5-trial mean $\pm$ std), B (4-plane bidirectional extrapolation), and C (3-track sparse sampling with 123 points).}{tab:cross_eval_master}
+  \setlength{\tabcolsep}{4.0pt}
+  \begin{tabular}{llccccccccc}
+    \toprule
+    工况 & 参评模型方法 & 无噪训练 & 条件数 $\kappa_2$ & A: $10\text{ nT}$ 强噪 & B: $-10\text{ m}$ & B: $-20\text{ m}$ & B: $-30\text{ m}$ & B: $+15\text{ m}$ & C: 全平面 & C: 留出点 \\
+    \midrule
+    \multirow{5}{*}{工况 1}
+      & Baseline EES (EFWA) & $1.41$ & $12.02$   & $1.75 \pm 0.26$ & $6.44$ & $0.72$ & $0.44$ & $\bm{16.61}$ & $1.31$ & $1.31$ \\
+      & \textbf{本文改进 VP-EES} & $\bm{0.77}$ & $31.68$ & $\bm{0.80 \pm 0.01}$ & $\bm{1.77}$ & $\bm{0.50}$ & $\bm{0.28}$ & $17.96$ & $\bm{0.83}$ & $\bm{0.81}$ \\
+      & Magnetic OLS ($N_d=5$) & $1.23$ & $4781.48$ & $1.25 \pm 0.00$ & $2.28$ & $0.98$ & $1.00$ & $20.73$ & $1.25$ & $1.27$ \\
+      & Magnetic Tikhonov   & $1.23$ & $4781.48$ & $1.25 \pm 0.01$ & $2.30$ & $0.98$ & $1.01$ & $20.65$ & $1.25$ & $1.26$ \\
+      & Magnetic MOPSO      & $1.26$ & $30.67$   & $1.28 \pm 0.03$ & $2.31$ & $1.01$ & $1.06$ & $19.51$ & $1.27$ & $1.28$ \\
+    \midrule
+    \multirow{5}{*}{工况 2}
+      & Baseline EES (EFWA) & $1.98$ & $27.90$   & $1.86 \pm 0.55$ & $10.71$ & $1.17$ & $0.97$ & $17.31$ & $3.03$ & $3.04$ \\
+      & \textbf{本文改进 VP-EES} & $0.63$ & $34.99$   & $0.64 \pm 0.01$ & $2.98$  & $\bm{0.42}$ & $\bm{0.32}$ & $\bm{3.26}$  & $\bm{0.63}$ & $\bm{0.62}$ \\
+      & Magnetic OLS ($N_d=5$) & $\bm{0.62}$ & $4781.48$ & $\bm{0.62 \pm 0.00}$ & $1.08$  & $0.44$ & $0.37$ & $4.71$  & $0.63$ & $0.62$ \\
+      & Magnetic Tikhonov   & $0.63$ & $4781.48$ & $0.63 \pm 0.00$ & $1.48$  & $0.45$ & $0.40$ & $4.76$  & $0.64$ & $0.63$ \\
+      & Magnetic MOPSO      & $\bm{0.62}$ & $28.16$   & $0.63 \pm 0.01$ & $\bm{1.03}$ & $0.45$ & $0.38$ & $4.29$  & $0.63$ & $0.62$ \\
+    \midrule
+    \multirow{5}{*}{工况 3}
+      & Baseline EES (EFWA) & $2.33$ & $8.84$    & $2.78 \pm 0.54$ & $8.34$ & $1.45$ & $1.08$ & $16.67$ & $2.66$ & $2.66$ \\
+      & \textbf{本文改进 VP-EES} & $0.75$ & $43.84$   & $0.80 \pm 0.06$ & $2.04$ & $0.51$ & $\bm{0.37}$ & $13.23$ & $0.81$ & $0.82$ \\
+      & Magnetic OLS ($N_d=5$) & $\bm{0.67}$ & $4781.48$ & $\bm{0.67 \pm 0.00}$ & $1.24$ & $\bm{0.49}$ & $0.43$ & $7.50$  & $\bm{0.68}$ & $\bm{0.68}$ \\
+      & Magnetic Tikhonov   & $0.68$ & $4781.48$ & $0.68 \pm 0.00$ & $1.59$ & $0.50$ & $0.45$ & $7.50$  & $0.69$ & $0.69$ \\
+      & Magnetic MOPSO      & $0.68$ & $35.96$   & $0.70 \pm 0.02$ & $\bm{1.17}$ & $0.50$ & $0.45$ & $\bm{6.79}$ & $0.69$ & $0.69$ \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.76\textwidth]{figs/fig_cross_eval_2x2.pdf}
+  \bfigcap{五种等效源模型在强噪干扰（实验 A）、跨平面双向外推（实验 B）与消磁站三航迹稀疏采样（实验 C）下的横向性能对比}{Cross-evaluation of the five equivalent source models under strong measurement noise (Exp.\ A), four-plane bidirectional extrapolation (Exp.\ B), and 3-track sparse sampling (Exp.\ C).}{fig:cross_eval_plots}
+\end{figure*}
+
+表~\ref{tab:mag_ill} 与图~\ref{fig:mag_ill_pareto}(a)(b) 清晰呈现了不适定线性反演的过拟合崩溃全过程：随着 $N_d$ 从 $3$ 加密至 $22$，OLS 在含噪训练面上的表观拟合残差 $\mathrm{RRE}$ 虽从 $1.31\%$ 略微下降至 $1.11\%$，但混合核矩阵高阶奇异值呈指数级坍塌，条件数 $\kappa_2(\bm{F}_m)$ 从 $89.9$ 飙升逾十个数量级至 $8.46\times 10^{11}$（$N_d\ge 23$ 时数值有效秩饱和于 $69$）。此时式~\eqref{eq:ols_svd}中的微弱测量噪声被极小奇异值剧烈放大，反演磁矩范数由物理合理的 $3.25\times 10^4\text{ A}\cdot\text{m}^2$ 暴涨八个数量级至 $3.37\times 10^{12}\text{ A}\cdot\text{m}^2$（相邻偶极子正负万亿安培平方米级剧烈高频对冲），导致 $z=-10\text{ m}$ 近场外推相对误差发散至 $469.57\%$。相比之下，Tikhonov 正则化借助双对数 L 曲线最大曲率拐点（图~\ref{fig:mag_ill_pareto}(c)）自动截断高频噪声增益，在全部 $N_d\in[3,25]$ 范围内将磁矩范数稳定在 $(0.68\sim 3.25)\times 10^4\text{ A}\cdot\text{m}^2$、近场外推误差恒定在 $2.15\%\sim 2.30\%$；而 MOPSO 多目标寻优（图~\ref{fig:mag_ill_pareto}(d)）则自动收敛至 $N_d=3$ 的稀疏非均匀偶极子构型，在保持训练精度 $0.62\%\sim 1.26\%$ 的同时将三工况条件数由 $5$ 偶极子均匀网格的 $4781.48$ 大幅压低至 $28.16\sim 35.96$。
+
+\subsection{强噪、跨平面双向外推与稀疏航迹下五模型横向评测}
+\label{sec:cross_eval}
+
+将基准电性源（Baseline EES）、本文改进型电性源（VP-EES，无人工干预自动拓扑定阶模式）与三种代表性磁性混合源（Magnetic OLS / Tikhonov / MOPSO，前两者取良态临界规模 $N_d=5$）置于统一评测基准下，系统考核三类严苛工程场景：实验 A（$z=-15\text{ m}$ 逐分量叠加峰值 $\eta\in\{0,0.5,1,2,5,10\}\text{ nT}$ 均匀随机噪声，每档 $5$ 次独立蒙特卡洛重复反演）、实验 B（无噪单面训练后向 $z\in\{-10,-20,-30,+15\}\text{ m}$ 四个未见平面双向空间外推）以及实验 C（模拟水下消磁站仅采集 $y\in\{-10,0,+10\}\text{ m}$ 三条纵向传感器航迹共 $123$ 点——仅占全平面 $7.32\%$ 样本——反演恢复全平面 $1681$ 点及 $1558$ 个未见留出点）。全量 $2,025$ 组评测的核心指标汇总于表~\ref{tab:cross_eval_master} 与图~\ref{fig:cross_eval_plots}。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.73\textwidth]{../results/backcheck/coil_backcheck_improved_vpees_case1.pdf}
+  \bfigcap{改进型 VP-EES 反演 $5$ 环阵列在三维传导电流有限元物理场中的回代验证结果（工况 1，$z=-15\text{ m}$ 平面模值对比、矢量残差分布及 $y=0\text{ m}$ 龙骨测线三分量波形重合度）}{3D physical current-field FEM backcheck of the inverted 5-loop VP-EES array (Case 1: $|B|$ maps, vector error distribution, and three-component keel profiles at $y=0,\,z=-15\text{ m}$).}{fig:coil_backcheck}
+\end{figure*}
+
+综合表~\ref{tab:cross_eval_master} 与图~\ref{fig:cross_eval_plots}，可提炼出两类等效源方法清晰的物理能力边界：
+\begin{enumerate}[label=\arabic*), leftmargin=1.6em, itemsep=1.5pt, topsep=2pt]
+  \item \textbf{强噪干扰稳健性（实验 A）}：受益于低维圆环参数化（$N\le 8$）、自适应岭阻尼闭式投影与条件数软约束（$\kappa_2\in[31.68,43.84]$），在叠加高达 $\pm 10\text{ nT}$（相当于文献\cite{ref17}噪声幅值的 $10$ 倍）强噪声时，VP-EES 三工况相对误差仅由无噪的 $0.77\% / 0.63\% / 0.75\%$ 微增至 $0.80\% / 0.64\% / 0.80\%$，蒙特卡洛标准差低至 $\pm 0.01\%\sim \pm 0.06\%$，较内层随机寻优的 Baseline EES（误差 $1.75\%\sim 2.78\%$，标准差 $\pm 0.26\%\sim \pm 0.55\%$）将随机波动压缩了一个数量级（图~\ref{fig:cross_eval_plots}(a)）；
+  \item \textbf{全空间双向外推特性（实验 B）}：在向深水远场（$z=-20,-30\text{ m}$）向外延拓时，高阶空间多极子按 $(R/|z|)^{l+2}$ 快速衰减，VP-EES 在全部三工况深场面取得 $0.28\%\sim 0.51\%$ 的优异精度；在向近场浅层（$z=-10\text{ m}$）向内延拓时，Baseline EES 因首尾 $2.5\text{ m}$ 定半径圆环刺出艇壳导致误差升至 $6.44\%\sim 10.71\%$，而 VP-EES 凭借流线变半径包络将其大幅降低 $60\%\sim 75\%$ 至 $1.77\%\sim 2.98\%$（其中工况 1 以 $1.77\%$ 居五种方法之首，图~\ref{fig:cross_eval_plots}(b)）；在跨过背侧围壳向 $z=+15\text{ m}$ 高空反演时，工况 2 低纬斜交场下具备围壳垂向偏置的 VP-EES 取得全场最优的 $\bm{3.26\%}$（优于无偏置对称椭球磁性源的 $4.29\%\sim 4.76\%$ 与基准电性源的 $17.31\%$，图~\ref{fig:cross_eval_plots}(c)），而在工况 1 纯垂直场下所有仅由水下 $z=-15\text{ m}$ 单侧平面训练的模型在 $+15\text{ m}$ 均存在 $16.6\%\sim 20.7\%$ 的固有残差，定量揭示了单侧水下磁测在纯垂直磁化下可观性受限的物理边界；
+  \item \textbf{消磁站三航迹稀疏采样泛化能力（实验 C）}：在仅利用 $123$ 个测点（采样压缩率 $92.7\%$）反演全平面 $1681$ 点时，VP-EES 在 $1558$ 个未见留出点上的相对误差仅为 $0.81\% / 0.62\% / 0.82\%$，几乎与全平面密集采样训练持平，较 Baseline EES（$1.31\% / 3.04\% / 2.66\%$）误差降低 $38\%\sim 80\%$（图~\ref{fig:cross_eval_plots}(d)）。尽管混合磁性源凭借与主艇体几何同构的椭球退磁核在工况 2、3 近场数学插值中精度相当，但其核矩阵条件数（OLS 与 Tikhonov 达 $4781.48$）远高于电性源，且输出的抽象点偶极矩无法直接转化为工程模拟线圈。
+\end{enumerate}
+
+\subsection{等效通电圆环阵列的三维有限元物理场回代验证}
+\label{sec:coil_backcheck}
+
+电性等效源区别于磁偶极子模型的根本工程优势，在于反演所得圆环参数可直接绕制为物理通电线圈以复现目标舰艇空间磁场。为在独立三维有限元物理场中严格检验该性质，将表~\ref{tab:vpees_coils_case1} 中工况 1 反演所得改进型 VP-EES 五环参数及基准 EES 八环参数直接回代至三维稳态传导电流磁场有限元接口（求解磁矢势旋度方程 $\nabla\times(\mu_0^{-1}\nabla\times\bm{A}_{\mathrm{vec}})=\bm{J}_e$）。
+
+\begin{table}[b]
+  \centering
+  \footnotesize
+  \btabcap{通电线圈三维有限元物理场回代三方交叉核验相对误差 $\mathrm{RE}$（工况 1，单位：$\%$）}{Three-way cross-validation relative errors $\mathrm{RE}$ (\%) of 3D finite-element physical coil backcheck (Case 1).}{tab:backcheck_metrics}
+  \resizebox{\columnwidth}{!}{%
+  \setlength{\tabcolsep}{2.3pt}
+  \begin{tabular}{llccccc}
+    \toprule
+    回代模型 & 三方比对项 & $-15\text{m}$ & $-10\text{m}$ & $-20\text{m}$ & $-30\text{m}$ & $+15\text{m}$ \\
+    \midrule
+    \multirow{3}{*}{\shortstack[l]{Baseline\\($8$ 环)}}
+      & 线圈 FEM vs.\ 解析积分 & $1.87$ & $1.68$ & $1.84$ & $1.33$ & $1.71$ \\
+      & 解析积分 vs.\ 潜艇真值 & $1.03$ & $4.02$ & $0.68$ & $0.54$ & $16.65$ \\
+      & \textbf{线圈 FEM vs.\ 潜艇真值} & $\bm{2.16}$ & $\bm{4.41}$ & $\bm{1.96}$ & $\bm{1.50}$ & $\bm{16.82}$ \\
+    \midrule
+    \multirow{3}{*}{\shortstack[l]{\textbf{VP-EES}\\($5$ 环)}}
+      & 线圈 FEM vs.\ 解析积分 & $1.80$ & $1.70$ & $1.87$ & $1.41$ & $1.84$ \\
+      & 解析积分 vs.\ 潜艇真值 & $0.88$ & $2.62$ & $0.62$ & $0.47$ & $21.95$ \\
+      & \textbf{线圈 FEM vs.\ 潜艇真值} & $\bm{2.01}$ & $\bm{3.04}$ & $\bm{2.01}$ & $\bm{1.52}$ & $\bm{22.08}$ \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+回代模型在半径 $R_{\mathrm{dom}}=300\text{ m}$ 的自由空间球域（外边界磁绝缘，背景场置零）内划分 $80\text{ m}$ 近场加密核心球域，依据式~\eqref{eq:loop_x}—\eqref{eq:loop_z}空间几何直接构建三维闭合圆环曲线（五环最小空间净距达 $17.85\text{ cm}$，无几何干涉），施加闭合线电流激励与 $\min(R_j)/4$ 局部边网格加密，并通过单环单位电流轴向场内积逐一确认有限元回路极性与右手螺旋定则完全一致。网格加密至核心区 $8\text{ m}$（VP-EES 回代模型达 $1,535,578$ 自由度，基准回代模型达 $1,119,792$ 自由度）时，五平面相邻网格相对变化均小于 $2.76\%$。
+
+表~\ref{tab:backcheck_metrics} 与图~\ref{fig:coil_backcheck} 的三方交叉比对证实：1) 在跨度 $45\text{ m}$ 的全部五个高度平面上，三维有限元线圈场与完全椭圆积分解析场的相对差异恒定在 $1.33\%\sim 1.87\%$（仅源于一维线电流邻域四面体网格离散残差），从独立有限元求解器层面印证了三轴圆环闭式算子的理论严密性；2) 在主建模面 $z=-15\text{ m}$ 上，VP-EES 仅用 $5$ 个变半径圆环即实现 $2.01\%$ 的有限元物理复现误差（全平面平均矢量误差仅 $3.88\text{ nT}$，龙骨测线 $B_x,B_y,B_z$ 三条曲线高度重合）；3) 在梯度更陡峭的近场 $z=-10\text{ m}$ 平面，VP-EES 物理线圈复现误差为 $3.04\%$，较 $8$ 环定半径基准模型（$4.41\%$）相对降低 $31.1\%$，在水下 $z\in[-30,-10]\text{ m}$ 全空间内均控制在 $1.52\%\sim 3.04\%$ 以内，可直接服务于水下磁性模拟诱饵或消磁站检验线圈工程设计。

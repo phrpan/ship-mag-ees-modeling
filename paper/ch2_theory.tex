@@ -1,0 +1,94 @@
+% -*- coding: utf-8 -*-
+\section{等效源电磁理论模型}
+\label{sec:theory}
+
+\subsection{全局坐标系与三轴载流圆环闭式磁场模型}
+\label{sec:ees_theory}
+
+如图~\ref{fig:coord_geom} 所示，建立右手笛卡尔全局坐标系 $O\text{-}xyz$：令 $+x$ 轴沿潜艇纵向主轴指向艇首，艇体几何中心与原点 $(0,0,0)$ 重合，总长 $L=32\text{ m}$（$x\in[-16,16]\text{ m}$），主耐压壳最大半径 $R_0=2.5\text{ m}$；$+y$ 轴指向右舷横向；$+z$ 轴垂直向上，背部指挥台围壳位于 $x\in[-2,2]\text{ m}$、顶高 $z=+4.2\text{ m}$ 区域，水下各测量与外推评估平面均满足 $z<0$，艇体正上方航空磁探评估面取 $z=+15\text{ m}$。全文物理计算统一采用国际单位制（SI）：长度 $\text{m}$、电流 $\text{A}$、磁矩 $\text{A}\cdot\text{m}^2$、磁感应强度 $\text{T}$，真空磁导率 $\mu_0 = 4\pi\times 10^{-7}\text{ H/m}$。对于壳厚 $d_s=0.05\text{ m}$、相对磁导率 $\mu_{\mathrm{r}}=700$ 的各向同性铁磁薄壳潜艇，外部空间总磁感应强度可分解为均匀背景地磁场 $\bm{B}_{\mathrm{ext}}$ 与舰艇感应扰动磁场（即约化场）$\bm{B}_{\mathrm{anom}}$ 之和：
+\begin{equation}
+  \bm{B}_{\mathrm{anom}}(\bm{r}) = \bm{B}_{\mathrm{total}}(\bm{r}) - \bm{B}_{\mathrm{ext}} = \mu_0 \bm{H}_{\mathrm{red}}(\bm{r}).
+  \label{eq:banom_def}
+\end{equation}
+所有等效源反演均针对扣除背景地磁场后的纯扰动场 $\bm{B}_{\mathrm{anom}}$ 展开。
+
+基于稳恒电流磁场唯一性与多极展开原理，闭合载流圆环在远场自然退化为磁偶极子 $\bm{m}=I\pi R^2\hat{\bm{n}}$，而在近场则天然包含四极与高阶空间谐波分量，且几何对称、物理意义直观，是理想的电性等效源基元\cite{ref17}。根据毕奥-萨伐尔定律，真空中线电流回路 $C$ 在场点 $\bm{r}=(x,y,z)$ 处激发的磁感应强度为
+\begin{equation}
+  \bm{B}(\bm{r}) = \frac{\mu_0 I}{4\pi}\oint_{C} \frac{\mathrm{d}\bm{l}' \times (\bm{r}-\bm{r}')}{\|\bm{r}-\bm{r}'\|_2^3},
+  \label{eq:biot_savart}
+\end{equation}
+其中 $\bm{r}'$ 为源点位置矢量，正电流 $I>0$ 的环绕方向与圆环法向单位矢量 $\hat{\bm{n}}\in\{\hat{\bm{e}}_x,\hat{\bm{e}}_y,\hat{\bm{e}}_z\}$ 严格满足右手螺旋定则。设第 $j$ 个圆环圆心为 $\bm{c}_j=(u_j,v_j,w_j)$、半径为 $R_j$，记场点相对圆心的位移分量为 $\Delta x = x-u_j$、$\Delta y = y-v_j$、$\Delta z = z-w_j$。将三种正交轴向圆环的参数化线元代入式~\eqref{eq:biot_savart}，可得三轴圆环空间磁场积分表达式：
+
+\apsstripbegin
+{\footnotesize\medmuskip=1.8mu\thickmuskip=2.5mu
+\begin{align}
+  \text{法向 }+x\ (\bm{l}'=(0,R\cos\theta,R\sin\theta)):\;
+  B_x &= \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{R - \Delta z\sin\theta - \Delta y\cos\theta}{\rho_x^3}\mathrm{d}\theta,\;
+  B_y = \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{\Delta x\cos\theta}{\rho_x^3}\mathrm{d}\theta,\;
+  B_z = \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{\Delta x\sin\theta}{\rho_x^3}\mathrm{d}\theta; \label{eq:loop_x}\\[2pt]
+  \text{法向 }+y\ (\bm{l}'=(R\sin\theta,0,R\cos\theta)):\;
+  B_x &= \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{\Delta y\sin\theta}{\rho_y^3}\mathrm{d}\theta,\;
+  B_y = \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{R - \Delta x\sin\theta - \Delta z\cos\theta}{\rho_y^3}\mathrm{d}\theta,\;
+  B_z = \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{\Delta y\cos\theta}{\rho_y^3}\mathrm{d}\theta; \label{eq:loop_y}\\[2pt]
+  \text{法向 }+z\ (\bm{l}'=(R\cos\theta,R\sin\theta,0)):\;
+  B_x &= \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{\Delta z\cos\theta}{\rho_z^3}\mathrm{d}\theta,\;
+  B_y = \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{\Delta z\sin\theta}{\rho_z^3}\mathrm{d}\theta,\;
+  B_z = \frac{\mu_0 I R}{4\pi}\!\int_0^{2\pi}\!\frac{R - \Delta y\sin\theta - \Delta x\cos\theta}{\rho_z^3}\mathrm{d}\theta. \label{eq:loop_z}
+\end{align}
+}
+\apsstripend
+
+\noindent 式~\eqref{eq:loop_x}—\eqref{eq:loop_z}中，$\rho_x = [\Delta x^2 + (\Delta y - R\cos\theta)^2 + (\Delta z - R\sin\theta)^2]^{1/2}$，$\rho_y$ 与 $\rho_z$ 依指标轮换对称定义\footnote{注：文献\cite{ref17}第 3 页式(4)在给出 $+z$ 向电流环的 $B_z$ 表达式时，积分式最前面多印了一个负号“$-$”；由圆心处右手螺旋定则（$I>0$ 时 $B_z(0,0,0)=\mu_0 I/(2R)>0$）及自由空间高斯磁通连续性定理（$\nabla\cdot\bm{B}=0$）易证此处应为正号，如式~\eqref{eq:loop_z}所示。}。
+
+为消除反演迭代中对 $[0,2\pi]$ 进行数值求积的计算瓶颈，对任意朝向圆环建立以其法向 $\hat{\bm{n}}$ 为局部第三轴的右手柱坐标系 $(\rho,\varphi,\zeta)$，其中 $\zeta = \Delta\bm{r}\cdot\hat{\bm{n}}$，$\rho = \|\Delta\bm{r} - \zeta\hat{\bm{n}}\|_2$。引入第一类与第二类完全椭圆积分 $K(m)=\int_0^{\pi/2}(1-m\sin^2\alpha)^{-1/2}\mathrm{d}\alpha$ 及 $E(m)=\int_0^{\pi/2}(1-m\sin^2\alpha)^{1/2}\mathrm{d}\alpha$，令 $D=(R+\rho)^2+\zeta^2$，$d=(R-\rho)^2+\zeta^2$，模数平方 $m = 4R\rho/D \in [0,1)$，则式~\eqref{eq:loop_x}—\eqref{eq:loop_z}化为严格闭式解析解\cite{ref18}：
+\begin{align}
+  B_{\zeta}(\rho,\zeta) &= \frac{\mu_0 I}{2\pi\sqrt{D}}\left[K(m) + \frac{R^2 - \rho^2 - \zeta^2}{d}\,E(m)\right], \label{eq:ellip_bz}\\
+  B_{\rho}(\rho,\zeta)  &= \frac{\mu_0 I\,\zeta}{2\pi\rho\sqrt{D}}\left[-K(m) + \frac{R^2 + \rho^2 + \zeta^2}{d}\,E(m)\right]. \label{eq:ellip_brho}
+\end{align}
+在圆环对称轴 $\rho\to 0$ 处，$m\to 0$，$K(0)=E(0)=\pi/2$，式~\eqref{eq:ellip_brho}不定式极限精确收敛为 $B_\rho(0,\zeta)=0$，轴向场退化为经典公式 $B_\zeta(0,\zeta)=\mu_0 I R^2/[2(R^2+\zeta^2)^{3/2}]$。数值校核表明，式~\eqref{eq:ellip_bz}—\eqref{eq:ellip_brho}与高精度自适应数值积分的相对偏差低于 $1.41\times 10^{-14}$，在 $r=100R$ 处与点磁偶极近似偏差为 $8.26\times 10^{-5}\approx (R/r)^2$，空间中心差分归一化散度满足 $|\nabla\cdot\bm{B}|\le 1.73\times 10^{-10}$。借助右手局部轴序循环映射，可一次性向量化组装 $M$ 个场点与 $N$ 个圆环的单位电流正向核矩阵 $\bm{A}(\bm{\theta})\in\mathbb{R}^{3M\times N}$，使模型预测场表示为分离线性形式 $\bm{b}_{\mathrm{calc}} = \bm{A}(\bm{\theta})\bm{Q}$，其中 $\bm{\theta}=\{(u_j,w_j,R_j)\}_{j=1}^N$ 为几何参数，$\bm{Q}=[I_1,\dots,I_N]^{\mathsf{T}}$ 为电流强度向量。
+
+\subsection{潜艇三维流线变半径与围壳垂向偏置包络模型}
+\label{sec:envelope_theory}
+
+由外部调和磁场边值唯一性定理，等效电流环必须严格包容于铁磁船壳物理边界内部，绝不可刺入外部流体空间。针对半轴为 $(a,R_0,R_0)=(16,2.5,2.5)\text{ m}$ 的旋转椭球主耐压壳与位于 $u_{\mathrm{sail}}=0\text{ m}$、长 $L_{\mathrm{sail}}=4.2\text{ m}$、突出高度 $H_{\mathrm{sail}}=1.7\text{ m}$ 的背部指挥台围壳，本文建立主壳流线变半径函数 $R_{\mathrm{hull}}(u)$ 与围壳超高斯脊线上包络 $Z_{\mathrm{top}}(u)$：
+\begin{align}
+  R_{\mathrm{hull}}(u) &= \max\!\left(R_{\mathrm{tip}},\, R_0\sqrt{\max\!\left(0,\,1 - (u/a)^2\right)}\right), \label{eq:rhull}\\
+  Z_{\mathrm{top}}(u)  &= R_{\mathrm{hull}}(u) + H_{\mathrm{sail}}\exp\!\left[-\left(\frac{u - u_{\mathrm{sail}}}{L_{\mathrm{sail}}/2}\right)^4\right], \label{eq:ztop}
+\end{align}
+其中首尾端最小保底半径取 $R_{\mathrm{tip}}=0.45\text{ m}$，圆环允许最小物理绕制半径取 $R_{\min}=0.40\text{ m}$。在连续轴向位置 $u_j\in[-a,a]$ 处，因潜艇壳体关于 $y=0$ 中纵剖面左右对称，锁定横向圆心 $v_j\equiv 0$，允许垂向圆心 $w_j$ 在局部非对称可行窗口 $[w_{\min}(u_j), w_{\max}(u_j)]$ 内连续偏置，并由三维壳体纵横截面几何导出耦合半径上界 $R_{\mathrm{env}}(u_j,w_j)$：
+\begin{align}
+  w_{\min}(u) &= \max\!\left(w_{\mathrm{box,min}},\, -R_{\mathrm{hull}}(u)+R_{\min}\right), \nonumber\\
+  w_{\max}(u) &= \min\!\left(w_{\mathrm{box,max}},\, Z_{\mathrm{top}}(u)-R_{\min}\right), \label{eq:w_bounds}\\
+  R_{\mathrm{env}}(u,w) &= \max\Bigl(R_{\min},\, \min\bigl\{R_{\mathrm{hull}}(u), \nonumber\\
+  &\qquad\quad Z_{\mathrm{top}}(u)-w,\, R_{\mathrm{hull}}(u)+w\bigr\}\Bigr). \label{eq:renv}
+\end{align}
+式~\eqref{eq:renv}具有严格的代数嵌套性质：当锁定无垂向偏置 $w_j \equiv 0$ 时，因 $Z_{\mathrm{top}}(u)\ge R_{\mathrm{hull}}(u)$ 恒成立，必有 $R_{\mathrm{env}}(u,0) \equiv R_{\mathrm{hull}}(u)$。这意味着“仅开启流线变半径包络”严格构成“流线变半径$+$围壳垂向偏置”的嵌套参数子空间，从数学上保证了多级消融实验的可比性。引入无约束归一化编码 $(u_j, \eta_{w,j}, \eta_{R,j})\in[-a,a]\times[0,1]^2$，通过仿射映射 $w_j = w_{\min}(u_j)+\eta_{w,j}[w_{\max}(u_j)-w_{\min}(u_j)]$ 与 $R_j = R_{\min}+\eta_{R,j}[R_{\mathrm{env}}(u_j,w_j)-R_{\min}]$，即可保证任意候选圆环 $100\%$ 严格落于主壳与围壳三维轮廓内部。
+
+\subsection{磁偶极子-旋转椭球混合模型与奇异值病态机理}
+\label{sec:mag_theory}
+
+作为横向对比的传统磁性等效源代表，构建“$N_d$ 个空间点磁偶极子阵列 $+$ $1$ 个均匀磁化长旋转椭球体”混合模型\cite{ref11,ref12}。记第 $j$ 个点磁偶极子至场点矢量为 $\bm{r}_j = \bm{r}-\bm{r}_{d,j}$、磁矩为 $\bm{m}_j\in\mathbb{R}^3$，其空间磁感应强度为
+\begin{equation}
+  \bm{B}_{d,j}(\bm{r}) = \frac{\mu_0}{4\pi\|\bm{r}_j\|_2^3}\left(\frac{3\bm{r}_j\bm{r}_j^{\mathsf{T}}}{\|\bm{r}_j\|_2^2} - \bm{I}_3\right)\bm{m}_j.
+  \label{eq:dipole_b}
+\end{equation}
+同时，以半轴为 $(a,b,b)=(16,2.5,2.5)\text{ m}$（$a>b$）的均匀磁化长旋转椭球表征主艇体宏观总体感应退磁场。记场点相对椭球中心坐标为 $(r_1,r_2,r_3)$，外部共焦椭球坐标 $\lambda_e > 0$ 由代数方程 $\sum_{k=1}^3 r_k^2/(a_k^2+\lambda_e)=1$（$a_1=a, a_2=a_3=b$）唯一正根确定。以椭球总磁矩 $\bm{m}_e=[m_{e,1},m_{e,2},m_{e,3}]^{\mathsf{T}}$ 为线性参数，其外部磁标势 $\phi_e(\bm{r})$ 为\cite{ref13,ref20}：
+\begin{equation}
+  \phi_e(\bm{r}) = \frac{3}{8\pi}\!\sum_{k=1}^{3} m_{e,k}r_k\!\int_{\lambda_e}^{\infty}\!\!\frac{\mathrm{d}s}{(a_k^2+s)\sqrt{(a^2+s)(b^2+s)^2}}.
+  \label{eq:ellipsoid_phi}
+\end{equation}
+借助离心率对数闭式函数求得上述椭圆退磁积分并对场点解析求梯度 $\bm{B}_e(\bm{r}) = -\mu_0\nabla\phi_e(\bm{r})$（计入共焦下限偏导项 $\partial\lambda_e/\partial r_k$ 后严格满足无旋无散性，并在球极限 $a\to b$ 时退化为式~\eqref{eq:dipole_b}）。拼接全部点偶极子核与椭球核，得到总未知维数为 $p=3(N_d+1)$ 的线性观测方程：
+\begin{equation}
+  \begin{aligned}
+    \bm{b}_{\mathrm{meas}} &= \bm{F}_m \bm{m} + \bm{\varepsilon}, \\
+    \bm{F}_m &= [\bm{G}_{d,1},\dots,\bm{G}_{d,N_d},\bm{E}_e]\in\mathbb{R}^{3M\times 3(N_d+1)}.
+  \end{aligned}
+  \label{eq:mag_sys}
+\end{equation}
+
+对混合核矩阵作奇异值分解 $\bm{F}_m = \sum_{i=1}^{p}\sigma_i \bm{u}_i \bm{v}_i^{\mathsf{T}}$，普通最小二乘（OLS）估计解可展开为
+\begin{equation}
+  \hat{\bm{m}}_{\mathrm{OLS}} = \bm{F}_m^{\dagger}\bm{b}_{\mathrm{meas}} = \sum_{i=1}^{p}\frac{\bm{u}_i^{\mathsf{T}}\bm{b}_{\mathrm{true}}}{\sigma_i}\bm{v}_i + \sum_{i=1}^{p}\frac{\bm{u}_i^{\mathsf{T}}\bm{\varepsilon}}{\sigma_i}\bm{v}_i.
+  \label{eq:ols_svd}
+\end{equation}
+由拉普拉斯势场向下延拓的紧算子平滑特性，当偶极子数量 $N_d$ 沿中轴线加密使源间距远小于测量距离 $|z|=15\text{ m}$ 时，高阶右奇异向量对应相邻偶极子正负交替高频对冲模式，奇异值 $\sigma_i$ 呈指数级坍塌（$\kappa_2(\bm{F}_m)=\sigma_1/\sigma_p \to \infty$）。式~\eqref{eq:ols_svd}第二项中的微弱观测噪声 $\bm{u}_i^{\mathsf{T}}\bm{\varepsilon}$ 被因子 $1/\sigma_i$ 剧烈放大，导致反演磁矩范数 $\|\hat{\bm{m}}_{\mathrm{OLS}}\|_2$ 暴涨数个数量级并在近场外推面引发灾难性过拟合发散。

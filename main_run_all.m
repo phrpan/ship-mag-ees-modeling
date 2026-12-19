@@ -10,7 +10,7 @@ function report = main_run_all(opts)
 %         2. 陈功轩(2026)增强型烟花算法(EFWA)基准建模复现 (src/exp1_baseline_ees/run_exp1_baseline.m)
 %         3. 改进型变投影电性等效源(VP-EES)四级消融实验 (src/exp2_improved_ees/run_exp2_ablation.m)
 %         4. 磁偶极子阵列+旋转椭球混合模型病态剖析与求解 (src/exp3_magnetic_dipole/run_exp3_magnetic.m)
-%         5. 五大模型三大工程工况（抗噪/跨深度外推/三航迹稀疏）横向评测 (src/exp4_cross_eval/run_cross_evaluation.m)
+%         5. 五种等效源模型三大工程工况（抗噪/跨深度外推/三航迹稀疏）横向评测 (src/exp4_cross_eval/run_cross_evaluation.m)
 %         6. 若存在 COMSOL 回代场文件 (results/backcheck/fields/*.csv)，自动执行回代误差与磁场对比出图
 %
 %   物理铁律：
@@ -74,7 +74,7 @@ function report = main_run_all(opts)
         report.exp3 = run_exp3_magnetic('comsol');
     end
 
-    % 5. 实验 4：五大模型多维工程工况横向评测与线圈回代对比
+    % 5. 实验 4：五种等效源模型多维工程工况横向评测与线圈回代对比
     if run_exp4
         fprintf('\n[5/5] 运行实验 4：抗噪、跨深度/高空双向外推与消磁站稀疏航迹横向评测...\n');
         report.exp4 = run_cross_evaluation(Mode="team", Plots=make_plots);

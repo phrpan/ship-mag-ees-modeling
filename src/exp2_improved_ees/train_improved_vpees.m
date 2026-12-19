@@ -3,7 +3,7 @@ function model = train_improved_vpees(pts_xyz, B_meas, opts)
 %
 %   model = train_improved_vpees(pts_xyz, B_meas, opts)
 %
-%   严格遵守《五人团队分工与Agent辅助开发指南.md》第 2.3 节模型交接契约：
+%   遵循项目统一物理坐标系（SI 单位制）与标准模型训练接口规范：
 %   输入参数：
 %       pts_xyz - M x 3 测量场点三维坐标矩阵 [x, y, z] (单位: m，SI制)
 %       B_meas  - M x 3 测量扰动磁感应强度矩阵 [Bx, By, Bz] (单位: T，SI制，已扣除背景地磁场)
@@ -50,7 +50,7 @@ function model = train_improved_vpees(pts_xyz, B_meas, opts)
     % 1. 解析默认配置
     cfg = parse_train_options(opts, this_dir);
 
-    % 2. 局部锁定随机种子并注册退出恢复钩子（绝不污染组员 4 外部蒙特卡洛加噪随机数流）
+    % 2. 局部锁定随机种子并注册退出恢复钩子（避免干扰外部蒙特卡洛加噪随机数流）
     if ~isempty(cfg.rng_seed)
         prev_rng = rng;
         rng(cfg.rng_seed, 'twister');
@@ -233,7 +233,7 @@ function cfg = parse_train_options(opts, module_dir)
     );
     cfg.m0_inner_cfg = m0_default;
 
-    % 导出控制：若显式传入 case_id (非 'custom') 且处于 M3 模式，默认自动落盘交接文件
+    % 导出控制：若显式传入 case_id (非 'custom') 且处于 M3 模式，默认自动保存模型与线圈参数表
     has_real_case = isfield(opts, 'case_id') && ~isempty(opts.case_id) && ...
                     ~strcmpi(opts.case_id, 'custom');
     default_export = has_real_case && strcmp(cfg.ablation_level, 'M3');

@@ -1,7 +1,7 @@
 function summary = run_exp3_magnetic(mode, repo_root)
-%RUN_EXP3_MAGNETIC 运行混合源反演、病态扫描及对比实验。
-% mode='synthetic' 将自检结果写入 results/exp3_magnetic_synthetic。
-% mode='comsol' 严格读取组员 1 的交接 CSV 并使用正式结果目录。
+%RUN_EXP3_MAGNETIC 运行磁偶极子与旋转椭球混合源反演、奇异值病态扫描及正则化对比实验。
+% mode='synthetic' 将解析合成场自检结果写入临时回归目录。
+% mode='comsol' 读取 data/ 下的标准三维有限元正演数据并输出正式模型与图表。
 
 arguments
     mode (1,:) char {mustBeMember(mode,{'synthetic','comsol'})} = 'synthetic'
@@ -76,7 +76,7 @@ for i = 1:numel(case_ids)
 end
 
 writetable(summary,fullfile(paths.tables,'magnetic_solver_summary.csv'));
-fprintf('组员 3 实验完成，数据类型 %s，模型 %d 个，汇总 %d 行。\n', ...
+fprintf('磁性混合源对比实验完成，数据类型 %s，模型 %d 个，汇总 %d 行。\n', ...
     mode,3*numel(case_ids),height(summary));
 end
 
@@ -94,7 +94,7 @@ sample = struct('z_m',depths, 'pts',{cell(size(depths))}, 'B',{cell(size(depths)
 for k = 1:numel(depths)
     file = fullfile(root,'data',sprintf('sub_%s_z%+d.csv',case_id,depths(k)));
     if ~isfile(file)
-        error('magnetic_hybrid:MissingComsolData', '缺少交接文件 %s。',file);
+        error('magnetic_hybrid:MissingComsolData', '缺少标准磁场数据文件 %s。',file);
     end
     data = readtable(file,'Delimiter',',','VariableNamingRule','preserve');
     if ~isequal(data.Properties.VariableNames,names) || ...

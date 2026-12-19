@@ -113,7 +113,7 @@ function ablation_summary = run_exp2_ablation(make_plots)
             opts_run.case_id        = cid;
             opts_run.fixed_axes     = axes_lock;
             opts_run.ablation_level = lvl;
-            % 仅对完整版 M3 导出正式交接模型与线圈参数表
+            % 仅对完整版 M3 导出标准模型文件与线圈物理参数表
             opts_run.export_model   = strcmp(lvl, 'M3');
 
             md = train_improved_vpees(pts_train, B_train, opts_run);

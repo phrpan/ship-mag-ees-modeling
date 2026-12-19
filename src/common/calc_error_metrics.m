@@ -9,7 +9,7 @@ end
 validateattributes(B_calc,{'numeric'},{'real','nonempty','finite','ncols',3});
 validateattributes(B_meas,{'numeric'},{'real','finite','size',size(B_calc)});
 validateattributes(B_true,{'numeric'},{'real','finite','size',size(B_calc)});
-restore = member2_internal_path(); %#ok<NASGU>
+restore = common_internal_path(); %#ok<NASGU>
 metrics = vpees_calc_metrics(B_calc,B_meas,A);
 metrics.RRE = metrics.rel_error;
 metrics.RE = norm(double(B_calc)-double(B_true),'fro') / max(norm(double(B_true),'fro'),realmin);

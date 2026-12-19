@@ -3,7 +3,7 @@ function metrics = vpees_calc_metrics(B_calc, B_ref, A)
 %
 %   metrics = vpees_calc_metrics(B_calc, B_ref, A)
 %
-%   严格对齐《五人团队分工与Agent辅助开发指南.md》第 2.4 节公式（陈功轩 2026 式 15-17）：
+%   误差与适应度定义对齐文献基准（陈功轩 2026 式 15-17）：
 %       - fitness_F : F = 1e16 * sum(||B_calc^(i) - B_ref^(i)||_2^2)
 %       - rel_error : RRE 或 RE = ||B_calc - B_ref||_F / ||B_ref||_F (无量纲小数，乘 100 为百分比)
 %       - rmse_nT   : 点均三维矢量均方根误差 (单位: nT)

@@ -3,7 +3,7 @@ function B_pred = predict_improved_vpees(model, query_xyz)
 %
 %   B_pred = predict_improved_vpees(model, query_xyz)
 %
-%   严格遵守《五人团队分工与Agent辅助开发指南.md》第 2.3 节模型交接契约：
+%   遵循项目统一物理坐标系（SI 单位制）与标准模型预测接口规范：
 %   输入参数：
 %       model     - 由 train_improved_vpees 训练生成的标准模型结构体
 %       query_xyz - K x 3 目标预测点三维坐标矩阵 [x, y, z] (单位: m，SI制)

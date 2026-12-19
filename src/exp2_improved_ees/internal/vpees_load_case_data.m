@@ -3,10 +3,10 @@ function [pts_xyz, B_true, meta] = vpees_load_case_data(case_id, z_val)
 %
 %   [pts_xyz, B_true, meta] = vpees_load_case_data(case_id, z_val)
 %
-%   交接逻辑：
-%       1. 优先检查仓库根目录 `data/sub_<case>_z<depth>.csv`（当前为组员 1 的 COMSOL 代理模拟数据）；
-%       2. 若组员 1 尚未推送，自动检测并按需生成 `src/exp2_improved_ees/mock_data/` 下的
-%          三维薄壳+围壳合成测试场，确保全流程零等待闭环且零 Git 冲突。
+%   数据读取逻辑：
+%       1. 优先读取仓库根目录 `data/sub_<case>_z<depth>.csv` 标准三维有限元正演扰动场数据；
+%       2. 若目标数据文件不存在，按需自动生成 `src/exp2_improved_ees/mock_data/` 下的
+%          三维薄壳+围壳合成测试场供独立单元测试使用。
 
     if nargin < 1 || isempty(case_id)
         case_id = 'case1';
